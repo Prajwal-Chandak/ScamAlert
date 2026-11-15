@@ -1,0 +1,152 @@
+{
+  "model_version": "ScamAlert-LogReg-Ensemble-v2.0",
+  "trained_at": "2026-11-15T15:38:04.264235+00:00",
+  "total_samples": 220,
+  "train_samples": 176,
+  "test_samples": 44,
+  "classes": [
+    "benign",
+    "electricity_bill",
+    "investment_ponzi",
+    "job_scam",
+    "loan_blackmail",
+    "phishing",
+    "upi_fraud"
+  ],
+  "classes_count": 7,
+  "accuracy": 0.9318,
+  "precision": 0.9464,
+  "recall": 0.9318,
+  "f1_score": 0.9304,
+  "cv_5fold_mean_accuracy": 0.9094,
+  "cv_5fold_std_accuracy": 0.0265,
+  "test_accuracy": 0.9318,
+  "precision_weighted": 0.9464,
+  "recall_weighted": 0.9318,
+  "f1_score_weighted": 0.9304,
+  "precision_macro": 0.9439,
+  "recall_macro": 0.9286,
+  "f1_score_macro": 0.927,
+  "confusion_matrix": [
+    [
+      8,
+      0,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      6,
+      0,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      6,
+      0,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      2,
+      4,
+      0,
+      0,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      5,
+      1,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      6,
+      0
+    ],
+    [
+      0,
+      0,
+      0,
+      0,
+      0,
+      0,
+      6
+    ]
+  ],
+  "classification_report": {
+    "benign": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 8.0
+    },
+    "electricity_bill": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 6.0
+    },
+    "investment_ponzi": {
+      "precision": 0.75,
+      "recall": 1.0,
+      "f1-score": 0.8571428571428571,
+      "support": 6.0
+    },
+    "job_scam": {
+      "precision": 1.0,
+      "recall": 0.6666666666666666,
+      "f1-score": 0.8,
+      "support": 6.0
+    },
+    "loan_blackmail": {
+      "precision": 1.0,
+      "recall": 0.8333333333333334,
+      "f1-score": 0.9090909090909091,
+      "support": 6.0
+    },
+    "phishing": {
+      "precision": 0.8571428571428571,
+      "recall": 1.0,
+      "f1-score": 0.9230769230769231,
+      "support": 6.0
+    },
+    "upi_fraud": {
+      "precision": 1.0,
+      "recall": 1.0,
+      "f1-score": 1.0,
+      "support": 6.0
+    },
+    "accuracy": 0.9318181818181818,
+    "macro avg": {
+      "precision": 0.9438775510204082,
+      "recall": 0.9285714285714286,
+      "f1-score": 0.9270443841872414,
+      "support": 44.0
+    },
+    "weighted avg": {
+      "precision": 0.9464285714285713,
+      "recall": 0.9318181818181818,
+      "f1-score": 0.9303605485423667,
+      "support": 44.0
+    }
+  }
+}

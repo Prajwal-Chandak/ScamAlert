@@ -1,0 +1,6 @@
+sentence-transformers>=3.0.1
+torch>=2.2.0
+scikit-learn>=1.5.1
+numpy>=1.26.0
+pandas>=2.2.2
+pgvector>=0.3.2
