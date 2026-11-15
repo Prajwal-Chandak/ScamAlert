@@ -33,6 +33,16 @@ class AppColors {
   static const Color textDark = Color(0xFF0F172A);
   static const Color textDarkMuted = Color(0xFF64748B);
 
+  // Compatibility Aliases for Cyber Dashboard UI
+  static const Color darkBackground = darkBg;
+  static const Color lightBackground = lightBg;
+  static const Color darkTextPrimary = textLight;
+  static const Color darkTextSecondary = textMuted;
+  static const Color lightTextPrimary = textDark;
+  static const Color lightTextSecondary = textDarkMuted;
+  static const Color crimsonAlert = dangerRose;
+  static const Color amberAlert = warningAmber;
+
   // Gradients
   static const LinearGradient primaryGradient = LinearGradient(
     colors: [Color(0xFF00E5A3), Color(0xFF38BDF8)],

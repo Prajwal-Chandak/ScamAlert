@@ -193,7 +193,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           backgroundColor: AppColors.cyberGreen,
                           foregroundColor: const Color(0xFF070B14),
                           minimumSize: const Size.fromHeight(50),
-                          shape: BorderRadius.circular(14),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                           elevation: 4,
                         ),
                         child: auth.isLoading
@@ -230,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: OutlinedButton(
                         onPressed: () => _demoLoginAs('user'),
                         style: OutlinedButton.styleFrom(
-                          shape: BorderRadius.circular(12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           side: BorderSide(color: AppColors.cyberGreen.withOpacity(0.5)),
                         ),
@@ -242,7 +242,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: OutlinedButton(
                         onPressed: () => _demoLoginAs('moderator'),
                         style: OutlinedButton.styleFrom(
-                          shape: BorderRadius.circular(12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           side: BorderSide(color: AppColors.electricBlue.withOpacity(0.5)),
                         ),
@@ -254,7 +254,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: OutlinedButton(
                         onPressed: () => _demoLoginAs('admin'),
                         style: OutlinedButton.styleFrom(
-                          shape: BorderRadius.circular(12),
+                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                           padding: const EdgeInsets.symmetric(vertical: 10),
                           side: BorderSide(color: AppColors.amberAlert.withOpacity(0.5)),
                         ),

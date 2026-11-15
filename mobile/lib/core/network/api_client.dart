@@ -10,6 +10,12 @@ class ApiClient {
   String? _accessToken;
   String? _refreshToken;
 
+  String get baseUrl => ApiEndpoints.baseUrl;
+  void setBaseUrl(String url) {
+    ApiEndpoints.baseUrl = url;
+    dio.options.baseUrl = url;
+  }
+
   ApiClient._internal() {
     dio = Dio(
       BaseOptions(

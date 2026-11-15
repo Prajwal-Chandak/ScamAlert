@@ -5,12 +5,22 @@ class RiskGaugeCard extends StatelessWidget {
   final int score;
   final bool isMonitoring;
   final ValueChanged<bool>? onToggleMonitoring;
+  final String? statusLabel;
+  final int threatsBlocked;
+  final int earlyAlerts;
+  final int riskyAccess;
+  final VoidCallback? onScanTap;
 
   const RiskGaugeCard({
     super.key,
     required this.score,
     this.isMonitoring = true,
     this.onToggleMonitoring,
+    this.statusLabel,
+    this.threatsBlocked = 0,
+    this.earlyAlerts = 0,
+    this.riskyAccess = 0,
+    this.onScanTap,
   });
 
   Color get scoreColor {

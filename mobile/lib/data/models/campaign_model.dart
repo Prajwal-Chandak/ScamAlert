@@ -37,6 +37,10 @@ class CampaignModel {
   final String firstDetectedAt;
   final String lastActiveAt;
 
+  String get name => title;
+  int get reportCount => totalReportsCount;
+  double get totalLoss => totalFinancialLoss;
+
   CampaignModel({
     required this.id,
     required this.title,

@@ -123,7 +123,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
       incidentDate: DateFormat('yyyy-MM-dd').format(_incidentDate),
       financialLoss: loss,
       isAnonymous: _isAnonymous,
-      extractedIndicators: indicators,
+      extractedIndicators: indicators.map((i) => {'type': 'extracted', 'value': i}).toList(),
     );
 
     setState(() {
@@ -205,7 +205,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                 backgroundColor: AppColors.cyberGreen,
                 foregroundColor: const Color(0xFF070B14),
                 minimumSize: const Size.fromHeight(44),
-                shape: BorderRadius.circular(12),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
               ),
               child: const Text('Return to Safety Center', style: TextStyle(fontWeight: FontWeight.w700)),
             ),
@@ -515,7 +515,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                         _screenshotPath == null ? 'Attach Screenshot' : 'Image Attached',
                       ),
                       style: OutlinedButton.styleFrom(
-                        shape: BorderRadius.circular(14),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                         minimumSize: const Size.fromHeight(48),
                         side: BorderSide(
                           color: _screenshotPath == null
@@ -570,7 +570,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
                   backgroundColor: AppColors.crimsonAlert,
                   foregroundColor: Colors.white,
                   minimumSize: const Size.fromHeight(54),
-                  shape: BorderRadius.circular(16),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                   elevation: 4,
                 ),
               ),

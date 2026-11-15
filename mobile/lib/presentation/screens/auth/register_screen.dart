@@ -156,7 +156,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                   backgroundColor: AppColors.cyberGreen,
                   foregroundColor: const Color(0xFF070B14),
                   minimumSize: const Size.fromHeight(50),
-                  shape: BorderRadius.circular(14),
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 ),
                 child: auth.isLoading
                     ? const SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.black))

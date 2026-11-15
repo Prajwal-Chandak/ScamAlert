@@ -437,7 +437,7 @@ class AnalysisResultScreen extends StatelessWidget {
                 backgroundColor: AppColors.crimsonAlert,
                 foregroundColor: Colors.white,
                 minimumSize: const Size.fromHeight(52),
-                shape: BorderRadius.circular(16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 elevation: 4,
               ),
             ),
@@ -446,7 +446,7 @@ class AnalysisResultScreen extends StatelessWidget {
               onPressed: () => Navigator.of(context).pop(),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                shape: BorderRadius.circular(16),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
                 side: BorderSide(
                   color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
                 ),

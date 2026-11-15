@@ -130,4 +130,6 @@ class AlertsProvider extends ChangeNotifier {
       await _repo.markNotificationRead(id);
     } catch (_) {}
   }
+
+  Future<void> markNotificationRead(String id) => markAsRead(id);
 }

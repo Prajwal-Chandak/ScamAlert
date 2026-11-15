@@ -347,7 +347,7 @@ class HomeScreen extends StatelessWidget {
                         backgroundColor: Colors.white,
                         foregroundColor: AppColors.crimsonAlert,
                         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                        shape: BorderRadius.circular(12),
+                        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                       ),
                       child: const Text(
                         'Report',

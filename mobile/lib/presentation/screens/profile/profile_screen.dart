@@ -523,7 +523,7 @@ class ProfileScreen extends StatelessWidget {
               label: const Text('Sign Out Session'),
               style: OutlinedButton.styleFrom(
                 minimumSize: const Size.fromHeight(48),
-                shape: BorderRadius.circular(14),
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
                 side: BorderSide(color: isDark ? AppColors.darkBorder : AppColors.lightBorder),
               ),
             ),

@@ -80,7 +80,12 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
-  Future<bool> register(String fullName, String email, String password) async {
+  Future<bool> register({
+    required String fullName,
+    required String email,
+    required String password,
+    String? phone,
+  }) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
@@ -99,6 +104,8 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     }
   }
+
+  Future<void> switchRole(String role) => switchDemoRole(role);
 
   /// Instant role switcher for evaluator convenience
   Future<void> switchDemoRole(String role) async {

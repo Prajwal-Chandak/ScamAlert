@@ -9,6 +9,12 @@ class AlertModel {
   final bool isActive;
   final String createdAt;
 
+  String get description => message;
+  List<String> get recommendedActions => const [
+    'Verify through official national helpline (1930)',
+    'Do not click on unverified shortlinks or dial numbers in SMS',
+  ];
+
   AlertModel({
     required this.id,
     this.campaignId,
@@ -57,6 +63,8 @@ class NotificationModel {
   final String notificationType;
   bool isRead;
   final String createdAt;
+
+  String get message => body;
 
   NotificationModel({
     required this.id,
