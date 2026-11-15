@@ -16,14 +16,10 @@ __pycache__/
 *$py.class
 *.so
 .Python
-build/
 develop-eggs/
-dist/
 downloads/
 eggs/
 .eggs/
-lib/
-lib64/
 parts/
 sdist/
 var/
@@ -55,6 +51,7 @@ mobile/ios/Flutter/Generated.xcconfig
 mobile/android/app/src/main/res/values/generated.xml
 *.apk
 *.aab
+!mobile/lib/**
 
 # Databases & Caches
 *.sqlite3
