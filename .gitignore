@@ -52,6 +52,7 @@ mobile/android/app/src/main/res/values/generated.xml
 *.apk
 *.aab
 !mobile/lib/**
+!mobile/android/app/src/main/res/**
 
 # Databases & Caches
 *.sqlite3
