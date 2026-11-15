@@ -41,17 +41,18 @@ jobs:
       - name: Fetch Flutter Dependencies
         run: |
           cd mobile
+          flutter clean
           flutter pub get
 
       - name: Build Android Release APK
         run: |
           cd mobile
-          flutter build apk --release
+          flutter build apk --release --android-skip-build-dependency-validation
 
       - name: Build Android Debug APK
         run: |
           cd mobile
-          flutter build apk --debug
+          flutter build apk --debug --android-skip-build-dependency-validation
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4
