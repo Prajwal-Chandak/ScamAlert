@@ -513,10 +513,10 @@ class ProfileScreen extends StatelessWidget {
             Container(
               padding: const EdgeInsets.all(14),
               decoration: BoxDecoration(
-                color: AppColors.amberWarn.withOpacity(0.08),
+                color: AppColors.warningAmber.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(16),
                 border: Border.all(
-                  color: AppColors.amberWarn.withOpacity(0.35),
+                  color: AppColors.warningAmber.withOpacity(0.35),
                 ),
               ),
               child: const Column(
@@ -532,7 +532,7 @@ class ProfileScreen extends StatelessWidget {
                           style: TextStyle(
                             fontSize: 12,
                             fontWeight: FontWeight.w800,
-                            color: AppColors.amberWarn,
+                            color: AppColors.warningAmber,
                           ),
                         ),
                       ),
