@@ -1,7 +1,7 @@
 {
   "model_version": "ScamAlert-LogReg-Ensemble-v2.1",
   "dataset_origin": "Curated Indian-Context Fraud Corpus (Separated from Public UCI Benchmark)",
-  "trained_at": "2026-11-29T08:12:36.944665+00:00",
+  "trained_at": "2026-11-29T08:22:52.462080+00:00",
   "total_samples": 220,
   "train_samples": 176,
   "test_samples": 44,
@@ -29,7 +29,7 @@
   "recall_macro": 0.9286,
   "f1_score_macro": 0.927,
   "roc_auc_ovr_weighted": 0.9952,
-  "avg_inference_latency_ms": 0.4536,
+  "avg_inference_latency_ms": 0.3462,
   "false_positives_by_class": {
     "benign": 0,
     "electricity_bill": 0,
