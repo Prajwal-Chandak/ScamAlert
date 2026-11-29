@@ -1,16 +1,41 @@
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:shared_preferences/shared_preferences.dart';
+import 'package:scamalert_mobile/core/constants/api_endpoints.dart';
+import 'package:scamalert_mobile/core/theme/app_theme.dart';
 import 'package:scamalert_mobile/data/models/analysis_model.dart';
 import 'package:scamalert_mobile/data/models/report_model.dart';
-import 'package:scamalert_mobile/main.dart';
+import 'package:scamalert_mobile/presentation/screens/splash_screen.dart';
+import 'package:scamalert_mobile/presentation/widgets/brand_logo.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('ScamAlert Mobile App Tests', () {
-    testWidgets('App initializes with ScamAlertMobileApp root widget', (WidgetTester tester) async {
-      await tester.pumpWidget(const ScamAlertMobileApp());
-      expect(find.byType(ScamAlertMobileApp), findsOneWidget);
-      // Allow splash screen timer (1400ms) to complete cleanly
-      await tester.pump(const Duration(seconds: 2));
+    testWidgets('SplashScreen renders ScamAlert brand identity cleanly', (WidgetTester tester) async {
+      SharedPreferences.setMockInitialValues({});
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.lightTheme,
+          darkTheme: AppTheme.darkTheme,
+          themeMode: ThemeMode.dark,
+          home: const SplashScreen(),
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+
+      expect(find.byType(SplashScreen), findsOneWidget);
+      expect(find.byType(BrandLogo), findsOneWidget);
+      expect(find.text('ScamAlert'), findsOneWidget);
+
+      // Unmount SplashScreen cleanly so navigation timer is cancelled
+      await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();
+    });
+
+    test('ApiEndpoints defaultBaseUrl is valid HTTP/HTTPS URL', () {
+      expect(ApiEndpoints.defaultBaseUrl, startsWith('http'));
+      expect(ApiEndpoints.defaultBaseUrl, endsWith('/api/v1'));
     });
 
     test('AnalysisResultModel parses JSON correctly', () {
