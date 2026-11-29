@@ -47,7 +47,10 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     if (success && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Citizen Registration Successful!')),
+        const SnackBar(
+          content: Text('Citizen Registration Successful!'),
+          backgroundColor: AppColors.cyberGreen,
+        ),
       );
       Navigator.of(context).pushAndRemoveUntil(
         MaterialPageRoute(builder: (_) => const MainNavigationShell()),
@@ -55,11 +58,12 @@ class _RegisterScreenState extends State<RegisterScreen> {
       );
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(auth.errorMessage ?? 'Registration failed. Initialized demo profile.')),
-      );
-      Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationShell()),
-        (route) => false,
+        SnackBar(
+          content: Text(
+            auth.errorMessage ?? 'Registration failed. Please verify your details and backend connection.',
+          ),
+          backgroundColor: AppColors.dangerRose,
+        ),
       );
     }
   }

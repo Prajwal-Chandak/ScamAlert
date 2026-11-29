@@ -41,12 +41,15 @@ class AuthRepository {
       );
 
       final data = response.data;
-      final accessToken = data['access_token'];
-      final refreshToken = data['refresh_token'];
-      final user = UserModel.fromJson(data['user']);
-
-      _client.setTokens(accessToken, refreshToken);
-      return {'user': user, 'token': accessToken};
+      if (data is Map && data['access_token'] != null) {
+        final accessToken = data['access_token'];
+        final refreshToken = data['refresh_token'];
+        final user = UserModel.fromJson(data['user']);
+        await _client.setTokens(accessToken, refreshToken);
+        return {'user': user, 'token': accessToken};
+      }
+      // Backend /auth/register returns UserOut (201); automatically sign in to issue JWT tokens.
+      return await login(email, password);
     } on DioException catch (e) {
       final detail = e.response?.data?['detail'] ?? e.message ?? 'Registration failed.';
       throw Exception(detail);

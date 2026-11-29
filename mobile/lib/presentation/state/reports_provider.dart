@@ -6,7 +6,7 @@ class ReportsProvider extends ChangeNotifier {
   final ReportRepository _repo = ReportRepository();
 
   List<ReportModel> _communityReports = [];
-  List<ReportModel> _myReports = [];
+  final List<ReportModel> _myReports = [];
   bool _isLoading = false;
   String? _errorMessage;
   String _selectedCategory = 'all';
@@ -21,16 +21,23 @@ class ReportsProvider extends ChangeNotifier {
     loadCommunityFeed();
   }
 
-  void setCategoryFilter(String category) {
+  void setCategoryFilter(String category, {bool isDemoMode = false}) {
     _selectedCategory = category;
     notifyListeners();
-    loadCommunityFeed();
+    loadCommunityFeed(isDemoMode: isDemoMode);
   }
 
-  Future<void> loadCommunityFeed() async {
+  Future<void> loadCommunityFeed({bool isDemoMode = false}) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
+
+    if (isDemoMode) {
+      _communityReports = _getCompetitionDemoReports();
+      _isLoading = false;
+      notifyListeners();
+      return;
+    }
 
     try {
       final reports = await _repo.getReports(
@@ -38,9 +45,7 @@ class ReportsProvider extends ChangeNotifier {
       );
       _communityReports = reports;
     } catch (e) {
-      // Fallback baseline community reports for demo resilience
-      _communityReports = _getDefaultSampleReports();
-      _errorMessage = 'Loaded cached threat intelligence feed.';
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -56,10 +61,32 @@ class ReportsProvider extends ChangeNotifier {
     String? incidentDate,
     bool isAnonymous = false,
     List<Map<String, String>> extractedIndicators = const [],
+    bool isDemoMode = false,
   }) async {
     _isLoading = true;
     _errorMessage = null;
     notifyListeners();
+
+    if (isDemoMode) {
+      await Future.delayed(const Duration(milliseconds: 300));
+      final demoReport = ReportModel(
+        id: 'DEMO-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
+        title: '[DEMO] $title',
+        description: description,
+        scamType: scamType,
+        urgencyLevel: urgencyLevel,
+        financialLoss: financialLoss,
+        incidentDate: incidentDate ?? DateTime.now().toIso8601String().split('T').first,
+        status: 'demo_preview',
+        isAnonymous: isAnonymous,
+        createdAt: DateTime.now().toIso8601String(),
+      );
+      _myReports.insert(0, demoReport);
+      _communityReports.insert(0, demoReport);
+      _isLoading = false;
+      notifyListeners();
+      return demoReport;
+    }
 
     try {
       final created = await _repo.submitReport(
@@ -76,65 +103,39 @@ class ReportsProvider extends ChangeNotifier {
       _communityReports.insert(0, created);
       return created;
     } catch (e) {
-      // Create local tracked report if offline
-      final offlineReport = ReportModel(
-        id: 'REP-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}',
-        title: title,
-        description: description,
-        scamType: scamType,
-        urgencyLevel: urgencyLevel,
-        financialLoss: financialLoss,
-        incidentDate: incidentDate ?? DateTime.now().toIso8601String().split('T').first,
-        status: 'submitted',
-        isAnonymous: isAnonymous,
-        createdAt: DateTime.now().toIso8601String(),
-      );
-      _myReports.insert(0, offlineReport);
-      _communityReports.insert(0, offlineReport);
-      return offlineReport;
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return null;
     } finally {
       _isLoading = false;
       notifyListeners();
     }
   }
 
-  List<ReportModel> _getDefaultSampleReports() {
+  List<ReportModel> _getCompetitionDemoReports() {
     return [
       ReportModel(
-        id: 'REP-9018',
-        title: 'Fake PM Kisan Yojana Subsidy SMS with APK link',
-        description: 'Received SMS stating 17th instalment of PM Kisan Rs 2000 is credited. Clicked link which prompted installing APK file.',
+        id: 'DEMO-9018',
+        title: '[DEMO] Fake PM Kisan Subsidy SMS with APK link',
+        description: 'Sample demo scenario illustrating APK sideload phishing.',
         scamType: 'phishing',
         urgencyLevel: 'critical',
         financialLoss: 0.0,
         incidentDate: '2026-11-15',
-        status: 'verified',
-        compositeRiskScore: 97.0,
+        status: 'demo_preview',
+        compositeRiskScore: 95.0,
         createdAt: DateTime.now().subtract(const Duration(minutes: 15)).toIso8601String(),
       ),
       ReportModel(
-        id: 'REP-9017',
-        title: 'WhatsApp Video Call claiming to be Mumbai Cyber Police',
-        description: 'Call claimed Aadhaar was found in human trafficking case. Forged arrest warrant shown on camera. Demanded security escrow transfer.',
-        scamType: 'loan_blackmail',
+        id: 'DEMO-9017',
+        title: '[DEMO] Fake Electricity Disconnection Threat SMS',
+        description: 'Sample demo scenario illustrating utility disconnection coercion.',
+        scamType: 'electricity_bill',
         urgencyLevel: 'critical',
-        financialLoss: 50000.0,
+        financialLoss: 2450.0,
         incidentDate: '2026-11-15',
-        status: 'under_review',
-        compositeRiskScore: 99.0,
+        status: 'demo_preview',
+        compositeRiskScore: 92.0,
         createdAt: DateTime.now().subtract(const Duration(hours: 1)).toIso8601String(),
-      ),
-      ReportModel(
-        id: 'REP-9016',
-        title: 'Telegram Part-time hotel review deposit failure',
-        description: 'Earned Rs 600 initial commission for Google reviews. Next tier asked Rs 14,000 deposit to unlock VIP payout. Payout refused.',
-        scamType: 'job_scam',
-        urgencyLevel: 'high',
-        financialLoss: 14000.0,
-        incidentDate: '2026-11-15',
-        status: 'verified',
-        compositeRiskScore: 89.0,
-        createdAt: DateTime.now().subtract(const Duration(hours: 2)).toIso8601String(),
       ),
     ];
   }

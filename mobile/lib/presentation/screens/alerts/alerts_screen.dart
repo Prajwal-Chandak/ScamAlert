@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../state/alerts_provider.dart';
+import '../../state/auth_provider.dart';
 
 class AlertsScreen extends StatefulWidget {
   const AlertsScreen({super.key});
@@ -149,7 +150,7 @@ class _AlertsScreenState extends State<AlertsScreen> with SingleTickerProviderSt
 
   Widget _buildBulletinsTab(bool isDark, AlertsProvider alertsProvider) {
     return RefreshIndicator(
-      onRefresh: () => alertsProvider.loadAll(),
+      onRefresh: () => alertsProvider.loadAll(isDemoMode: context.read<AuthProvider>().isDemoMode),
       child: ListView(
         padding: const EdgeInsets.all(20),
         physics: const AlwaysScrollableScrollPhysics(parent: BouncingScrollPhysics()),

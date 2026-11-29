@@ -1,14 +1,29 @@
-/// Centralized backend API endpoint definitions connecting to FastAPI backend
-class ApiEndpoints {
-  // Uses --dart-define=API_BASE_URL=https://... in production APK builds,
-  // or defaults to Android emulator host loopback alias for local testing.
-  static const String defaultBaseUrl = String.fromEnvironment(
-    'API_BASE_URL',
-    defaultValue: 'http://10.0.2.2:8000/api/v1',
-  );
+import 'package:flutter/foundation.dart';
 
-  // Dynamic base url (can be overridden in settings for LAN physical devices)
+/// Centralized backend API endpoint definitions connecting to FastAPI backend.
+class ApiEndpoints {
+  // In release APKs, pass --dart-define=API_BASE_URL=https://<your-backend>/api/v1.
+  // Localhost / emulator defaults are strictly confined to kDebugMode so release APKs
+  // never ship embedded development addresses.
+  static const String _compiledApiBaseUrl = String.fromEnvironment('API_BASE_URL');
+
+  static String get defaultBaseUrl {
+    if (_compiledApiBaseUrl.isNotEmpty) {
+      return _compiledApiBaseUrl;
+    }
+    if (kDebugMode) {
+      return const String.fromEnvironment(
+        'DEV_API_BASE_URL',
+        defaultValue: 'http://10.0.2.2:8000/api/v1',
+      );
+    }
+    return '';
+  }
+
+  /// Dynamic base url (can be set in Profile -> Backend API Host Config).
   static String baseUrl = defaultBaseUrl;
+
+  static bool get isConfigured => baseUrl.trim().isNotEmpty;
 
   // Authentication
   static String get login => '$baseUrl/auth/login';

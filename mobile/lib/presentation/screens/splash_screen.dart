@@ -1,7 +1,10 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../state/auth_provider.dart';
 import '../widgets/brand_logo.dart';
+import 'auth/login_screen.dart';
 import 'main_navigation_shell.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -24,11 +27,19 @@ class _SplashScreenState extends State<SplashScreen> with SingleTickerProviderSt
     _controller.forward();
 
     _navTimer = Timer(const Duration(milliseconds: 1400), () {
-      if (mounted) {
-        Navigator.of(context).pushReplacement(
-          MaterialPageRoute(builder: (_) => const MainNavigationShell()),
-        );
+      if (!mounted) return;
+      bool canEnterMain = false;
+      try {
+        final auth = context.read<AuthProvider>();
+        canEnterMain = auth.isAuthenticated || auth.isDemoMode;
+      } catch (_) {
+        canEnterMain = false;
       }
+      Navigator.of(context).pushReplacement(
+        MaterialPageRoute(
+          builder: (_) => canEnterMain ? const MainNavigationShell() : const LoginScreen(),
+        ),
+      );
     });
   }
 

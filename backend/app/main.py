@@ -31,6 +31,13 @@ def _sync_missing_columns(sync_conn) -> None:
         ("user_preferences", "min_severity", "VARCHAR(40) NOT NULL DEFAULT 'advisory'"),
         ("user_preferences", "quiet_hours_start", "VARCHAR(10)"),
         ("user_preferences", "quiet_hours_end", "VARCHAR(10)"),
+        ("reports", "embedding", "JSON"),
+        ("reports", "evidence_url", "VARCHAR(512)"),
+        ("reports", "metadata_json", "JSON"),
+        ("analysis_results", "classification_label", "VARCHAR(50)"),
+        ("analysis_results", "confidence_disclaimer", "TEXT"),
+        ("analysis_results", "evidence_completeness", "FLOAT"),
+        ("analysis_results", "evidence_sources", "JSON"),
     ]
     for table, col, ddl in alter_columns:
         if dialect == "sqlite":

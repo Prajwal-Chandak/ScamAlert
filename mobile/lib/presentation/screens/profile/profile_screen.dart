@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
@@ -49,20 +50,21 @@ class ProfileScreen extends StatelessWidget {
               style: const TextStyle(fontSize: 13, fontFamily: 'monospace'),
             ),
             const SizedBox(height: 12),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                ActionChip(
-                  label: const Text('Android Emulator (10.0.2.2)'),
-                  onPressed: () => controller.text = 'http://10.0.2.2:8000/api/v1',
-                ),
-                ActionChip(
-                  label: const Text('Localhost (127.0.0.1)'),
-                  onPressed: () => controller.text = 'http://127.0.0.1:8000/api/v1',
-                ),
-              ],
-            ),
+            if (kDebugMode)
+              Wrap(
+                spacing: 6,
+                runSpacing: 6,
+                children: [
+                  ActionChip(
+                    label: const Text('Android Emulator (10.0.2.2)'),
+                    onPressed: () => controller.text = 'http://10.0.2.2:8000/api/v1',
+                  ),
+                  ActionChip(
+                    label: const Text('Localhost (127.0.0.1)'),
+                    onPressed: () => controller.text = 'http://127.0.0.1:8000/api/v1',
+                  ),
+                ],
+              ),
           ],
         ),
         actions: [
@@ -193,12 +195,12 @@ class ProfileScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             Text(
-                              user?.fullName ?? 'Jonas Sharma',
+                              user?.fullName ?? 'Unauthenticated Session',
                               style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
                             ),
                             const SizedBox(height: 3),
                             Text(
-                              user?.email ?? 'citizen@scamalert.gov.in',
+                              user?.email ?? 'Please sign in for live sync',
                               style: TextStyle(
                                 fontSize: 12,
                                 color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
@@ -230,7 +232,7 @@ class ProfileScreen extends StatelessWidget {
                                     borderRadius: BorderRadius.circular(6),
                                   ),
                                   child: Text(
-                                    'Reputation: ${user?.reputationScore.toInt() ?? 85}',
+                                    'Reputation: ${user?.reputationScore.toInt() ?? 0}',
                                     style: const TextStyle(
                                       fontSize: 10,
                                       fontWeight: FontWeight.w700,
@@ -251,54 +253,75 @@ class ProfileScreen extends StatelessWidget {
 
             const SizedBox(height: 20),
 
-            // Evaluator Demo Role Switcher (Crucial for grading & live demos!)
-            Text(
-              'EVALUATOR QUICK-ROLE SWITCHER',
-              style: TextStyle(
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.1,
-                color: isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: isDark ? AppColors.darkCard : Colors.white,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: isDark ? AppColors.darkBorder : AppColors.lightBorder,
+            // Explicit Competition Demo Mode Controls (Never silently bypasses live auth)
+            if (authProvider.isDemoMode) ...[
+              Text(
+                'COMPETITION DEMO MODE (SIMULATED ROLE)',
+                style: TextStyle(
+                  fontSize: 11,
+                  fontWeight: FontWeight.w800,
+                  letterSpacing: 1.1,
+                  color: AppColors.warningAmber,
                 ),
               ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: _buildRoleButton(
-                      label: 'Citizen',
-                      isSelected: authProvider.userRole == 'user',
-                      onTap: () => authProvider.switchRole('user'),
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(14),
+                decoration: BoxDecoration(
+                  color: AppColors.warningAmber.withOpacity(0.08),
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: AppColors.warningAmber.withOpacity(0.4)),
+                ),
+                child: Column(
+                  children: [
+                    Row(
+                      children: [
+                        Expanded(
+                          child: _buildRoleButton(
+                            label: 'Demo User',
+                            isSelected: authProvider.userRole == 'user',
+                            onTap: () => authProvider.enterCompetitionDemoMode(role: 'user'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildRoleButton(
+                            label: 'Demo Mod',
+                            isSelected: authProvider.userRole == 'moderator',
+                            onTap: () => authProvider.enterCompetitionDemoMode(role: 'moderator'),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: _buildRoleButton(
+                            label: 'Demo Admin',
+                            isSelected: authProvider.userRole == 'admin',
+                            onTap: () => authProvider.enterCompetitionDemoMode(role: 'admin'),
+                          ),
+                        ),
+                      ],
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildRoleButton(
-                      label: 'Moderator',
-                      isSelected: authProvider.userRole == 'moderator',
-                      onTap: () => authProvider.switchRole('moderator'),
+                    const SizedBox(height: 10),
+                    TextButton.icon(
+                      onPressed: () async {
+                        await authProvider.exitCompetitionDemoMode();
+                        if (context.mounted) {
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            (route) => false,
+                          );
+                        }
+                      },
+                      icon: const Icon(Icons.exit_to_app, size: 16, color: AppColors.warningAmber),
+                      label: const Text(
+                        'Exit Competition Demo & Sign In Live',
+                        style: TextStyle(fontSize: 12, fontWeight: FontWeight.w700, color: AppColors.warningAmber),
+                      ),
                     ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: _buildRoleButton(
-                      label: 'Admin',
-                      isSelected: authProvider.userRole == 'admin',
-                      onTap: () => authProvider.switchRole('admin'),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
-            ),
+            ],
 
             const SizedBox(height: 24),
 

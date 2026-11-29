@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../../data/models/report_model.dart';
+import '../../state/auth_provider.dart';
 import '../../state/reports_provider.dart';
 import '../../widgets/threat_card.dart';
 import '../report/report_incident_screen.dart';
@@ -285,7 +286,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
                   label: Text(cat['label']!),
                   selected: isSelected,
                   onSelected: (_) {
-                    reportsProvider.setCategoryFilter(cat['id']!);
+                    reportsProvider.setCategoryFilter(cat['id']!, isDemoMode: context.read<AuthProvider>().isDemoMode);
                   },
                   selectedColor: AppColors.cyberGreen,
                   backgroundColor: isDark ? AppColors.darkCard : Colors.white,
@@ -311,7 +312,7 @@ class _CommunityScreenState extends State<CommunityScreen> {
           // Threat Feed List
           Expanded(
             child: RefreshIndicator(
-              onRefresh: () => reportsProvider.loadCommunityFeed(),
+              onRefresh: () => reportsProvider.loadCommunityFeed(isDemoMode: context.read<AuthProvider>().isDemoMode),
               child: reportsProvider.isLoading
                   ? const Center(
                       child: CircularProgressIndicator(color: AppColors.cyberGreen),

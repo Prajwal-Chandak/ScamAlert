@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../state/analysis_provider.dart';
+import '../../state/auth_provider.dart';
 import '../../widgets/scan_loading_dialog.dart';
 import 'analysis_result_screen.dart';
 
@@ -93,6 +94,7 @@ class _CheckerScreenState extends State<CheckerScreen> with SingleTickerProvider
 
   Future<void> _runAnalysis(String type) async {
     final provider = context.read<AnalysisProvider>();
+    final isDemo = context.read<AuthProvider>().isDemoMode;
     FocusScope.of(context).unfocus();
 
     ScanLoadingDialog.show(context, scanningType: type);
@@ -106,7 +108,7 @@ class _CheckerScreenState extends State<CheckerScreen> with SingleTickerProvider
         );
         return;
       }
-      success = await provider.analyzeMessage(_messageController.text.trim());
+      success = await provider.analyzeMessage(_messageController.text.trim(), isDemoMode: isDemo);
     } else if (type == 'url') {
       if (_urlController.text.trim().isEmpty) {
         ScanLoadingDialog.hide(context);
@@ -115,7 +117,7 @@ class _CheckerScreenState extends State<CheckerScreen> with SingleTickerProvider
         );
         return;
       }
-      success = await provider.analyzeUrl(_urlController.text.trim());
+      success = await provider.analyzeUrl(_urlController.text.trim(), isDemoMode: isDemo);
     } else if (type == 'phone') {
       if (_phoneController.text.trim().isEmpty) {
         ScanLoadingDialog.hide(context);
@@ -124,7 +126,7 @@ class _CheckerScreenState extends State<CheckerScreen> with SingleTickerProvider
         );
         return;
       }
-      success = await provider.analyzePhone(_phoneController.text.trim());
+      success = await provider.analyzePhone(_phoneController.text.trim(), isDemoMode: isDemo);
     } else if (type == 'screenshot') {
       if (_selectedImagePath == null) {
         ScanLoadingDialog.hide(context);
@@ -133,7 +135,7 @@ class _CheckerScreenState extends State<CheckerScreen> with SingleTickerProvider
         );
         return;
       }
-      success = await provider.analyzeScreenshot(_selectedImagePath!);
+      success = await provider.analyzeScreenshot(_selectedImagePath!, isDemoMode: isDemo);
     }
 
     ScanLoadingDialog.hide(context);
@@ -142,6 +144,15 @@ class _CheckerScreenState extends State<CheckerScreen> with SingleTickerProvider
       Navigator.of(context).push(
         MaterialPageRoute(
           builder: (_) => AnalysisResultScreen(result: provider.currentResult!),
+        ),
+      );
+    } else if (mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            provider.errorMessage ?? 'Threat scan failed. Verify backend connection and authentication.',
+          ),
+          backgroundColor: AppColors.dangerRose,
         ),
       );
     }

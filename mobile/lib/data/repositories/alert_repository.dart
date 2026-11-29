@@ -71,12 +71,12 @@ class AlertRepository {
       await _client.dio.post(
         ApiEndpoints.registerDevice,
         data: {
-          'device_token': fcmToken,
-          'platform': platform,
+          'fcm_token': fcmToken,
+          'device_type': platform,
         },
       );
-    } catch (_) {
-      // Background device registration failure handled silently
+    } on DioException catch (e) {
+      throw Exception(e.response?.data?['detail'] ?? e.message ?? 'Device token registration failed.');
     }
   }
 }

@@ -3,6 +3,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
+import '../../state/auth_provider.dart';
 import '../../state/reports_provider.dart';
 
 class ReportIncidentScreen extends StatefulWidget {
@@ -116,6 +117,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
         .toList();
 
     final reportsProvider = context.read<ReportsProvider>();
+    final isDemo = context.read<AuthProvider>().isDemoMode;
     final result = await reportsProvider.submitIncidentReport(
       title: _titleController.text.trim(),
       description: _narrativeController.text.trim(),
@@ -124,6 +126,7 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
       financialLoss: loss,
       isAnonymous: _isAnonymous,
       extractedIndicators: indicators.map((i) => {'type': 'extracted', 'value': i}).toList(),
+      isDemoMode: isDemo,
     );
 
     setState(() {
@@ -134,12 +137,13 @@ class _ReportIncidentScreenState extends State<ReportIncidentScreen> {
       _showSuccessDialog(result.id);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Report submitted successfully to the national fraud registry.'),
-          backgroundColor: AppColors.cyberGreen,
+        SnackBar(
+          content: Text(
+            reportsProvider.errorMessage ?? 'Report submission failed. Check connection and authentication.',
+          ),
+          backgroundColor: AppColors.dangerRose,
         ),
       );
-      Navigator.of(context).pop();
     }
   }
 

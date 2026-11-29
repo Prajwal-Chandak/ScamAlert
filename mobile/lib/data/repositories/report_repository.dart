@@ -17,15 +17,23 @@ class ReportRepository {
     List<Map<String, String>> extractedIndicators = const [],
   }) async {
     try {
+      final rawDesc = description.trim();
+      final extraIndicators = extractedIndicators
+          .map((e) => e['value'] ?? e['raw_value'] ?? '')
+          .where((v) => v.trim().isNotEmpty)
+          .toList();
+      final fullDescription = extraIndicators.isEmpty
+          ? rawDesc
+          : '$rawDesc\n\nReported Indicators: ${extraIndicators.join(', ')}';
+
       final payload = {
         'title': title.trim(),
-        'description': description.trim(),
+        'description': fullDescription,
         'scam_type': scamType,
         'urgency_level': urgencyLevel,
         'financial_loss': financialLoss,
         'incident_date': incidentDate ?? DateTime.now().toIso8601String().split('T').first,
         'is_anonymous': isAnonymous,
-        'extracted_indicators': extractedIndicators,
       };
 
       final response = await _client.dio.post(

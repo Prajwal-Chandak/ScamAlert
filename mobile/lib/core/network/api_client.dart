@@ -1,4 +1,5 @@
 import 'package:dio/dio.dart';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../constants/api_endpoints.dart';
 
@@ -9,11 +10,22 @@ class ApiClient {
   late Dio dio;
   String? _accessToken;
   String? _refreshToken;
+  bool _loadedCustomBaseUrl = false;
 
   String get baseUrl => ApiEndpoints.baseUrl;
-  void setBaseUrl(String url) {
-    ApiEndpoints.baseUrl = url;
-    dio.options.baseUrl = url;
+
+  Future<void> setBaseUrl(String url) async {
+    final normalized = url.trim().replaceAll(RegExp(r'/+$'), '');
+    ApiEndpoints.baseUrl = normalized;
+    dio.options.baseUrl = normalized;
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (normalized.isEmpty) {
+        await prefs.remove('custom_api_base_url');
+      } else {
+        await prefs.setString('custom_api_base_url', normalized);
+      }
+    } catch (_) {}
   }
 
   ApiClient._internal() {
@@ -32,32 +44,52 @@ class ApiClient {
     dio.interceptors.add(
       InterceptorsWrapper(
         onRequest: (options, handler) async {
-          // Update baseUrl dynamically in case user customized host IP
-          options.baseUrl = ApiEndpoints.baseUrl;
-
-          if (_accessToken == null) {
+          try {
             final prefs = await SharedPreferences.getInstance();
-            _accessToken = prefs.getString('access_token');
-            _refreshToken = prefs.getString('refresh_token');
+            if (!_loadedCustomBaseUrl) {
+              _loadedCustomBaseUrl = true;
+              final savedUrl = prefs.getString('custom_api_base_url');
+              if (savedUrl != null && savedUrl.trim().isNotEmpty) {
+                if (kDebugMode || savedUrl.trim().startsWith('https://')) {
+                  ApiEndpoints.baseUrl = savedUrl.trim();
+                }
+              }
+            }
+            if (_accessToken == null) {
+              _accessToken = prefs.getString('access_token');
+              _refreshToken = prefs.getString('refresh_token');
+            }
+          } catch (_) {}
+
+          final activeBaseUrl = ApiEndpoints.baseUrl.trim();
+          if (activeBaseUrl.isEmpty) {
+            return handler.reject(
+              DioException(
+                requestOptions: options,
+                type: DioExceptionType.badResponse,
+                error: 'No production HTTPS backend URL is configured.',
+                message:
+                    'Backend HTTPS URL is not configured. Open Server Settings and set your deployed HTTPS FastAPI /api/v1 URL (or pass --dart-define=API_BASE_URL=https://... during release build).',
+              ),
+            );
           }
 
+          options.baseUrl = activeBaseUrl;
           if (_accessToken != null && !options.headers.containsKey('Authorization')) {
             options.headers['Authorization'] = 'Bearer $_accessToken';
           }
           return handler.next(options);
         },
         onError: (DioException error, handler) async {
-          // Handle 401 token refresh if refresh token exists
           if (error.response?.statusCode == 401 && _refreshToken != null) {
             final refreshed = await _attemptTokenRefresh();
             if (refreshed) {
-              // Retry original request with new token
               final opts = error.requestOptions;
               opts.headers['Authorization'] = 'Bearer $_accessToken';
               try {
                 final response = await dio.fetch(opts);
                 return handler.resolve(response);
-              } catch (e) {
+              } catch (_) {
                 return handler.next(error);
               }
             }
@@ -68,29 +100,33 @@ class ApiClient {
     );
   }
 
-  void setTokens(String? access, String? refresh) async {
+  Future<void> setTokens(String? access, String? refresh) async {
     _accessToken = access;
     _refreshToken = refresh;
-    final prefs = await SharedPreferences.getInstance();
-    if (access != null) {
-      await prefs.setString('access_token', access);
-    } else {
-      await prefs.remove('access_token');
-    }
-    if (refresh != null) {
-      await prefs.setString('refresh_token', refresh);
-    } else {
-      await prefs.remove('refresh_token');
-    }
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      if (access != null) {
+        await prefs.setString('access_token', access);
+      } else {
+        await prefs.remove('access_token');
+      }
+      if (refresh != null) {
+        await prefs.setString('refresh_token', refresh);
+      } else {
+        await prefs.remove('refresh_token');
+      }
+    } catch (_) {}
   }
 
   Future<void> clearAuth() async {
     _accessToken = null;
     _refreshToken = null;
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.remove('access_token');
-    await prefs.remove('refresh_token');
-    await prefs.remove('user_profile');
+    try {
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.remove('access_token');
+      await prefs.remove('refresh_token');
+      await prefs.remove('user_profile');
+    } catch (_) {}
   }
 
   Future<bool> _attemptTokenRefresh() async {
@@ -98,17 +134,12 @@ class ApiClient {
       final response = await Dio().post(
         ApiEndpoints.refresh,
         data: {'refresh_token': _refreshToken},
-        options: Options(headers: {'Content-Type': 'application/json'}),
       );
-      if (response.statusCode == 200 && response.data != null) {
-        final newAccess = response.data['access_token'];
-        final newRefresh = response.data['refresh_token'] ?? _refreshToken;
-        setTokens(newAccess, newRefresh);
+      if (response.statusCode == 200) {
+        await setTokens(response.data['access_token'], response.data['refresh_token']);
         return true;
       }
-    } catch (_) {
-      await clearAuth();
-    }
+    } catch (_) {}
     return false;
   }
 }

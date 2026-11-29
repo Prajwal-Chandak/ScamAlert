@@ -112,9 +112,10 @@ class HomeScreen extends StatelessWidget {
       ),
       body: RefreshIndicator(
         onRefresh: () async {
+          final isDemo = authProvider.isDemoMode;
           await Future.wait([
-            alertsProvider.loadAll(),
-            reportsProvider.loadCommunityFeed(),
+            alertsProvider.loadAll(isDemoMode: isDemo),
+            reportsProvider.loadCommunityFeed(isDemoMode: isDemo),
           ]);
         },
         child: SingleChildScrollView(
@@ -123,13 +124,61 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Security Score Hero Card (Matches Image 1 & Image 2)
+              if (authProvider.isDemoMode)
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+                  decoration: BoxDecoration(
+                    color: AppColors.warningAmber.withOpacity(0.14),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.warningAmber.withOpacity(0.5)),
+                  ),
+                  child: const Row(
+                    children: [
+                      Icon(Icons.science_outlined, size: 18, color: AppColors.warningAmber),
+                      SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          'COMPETITION DEMO MODE ACTIVE — Simulated local preview data only.',
+                          style: TextStyle(fontSize: 11, fontWeight: FontWeight.w800, color: AppColors.warningAmber),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              if (!authProvider.isDemoMode && (alertsProvider.errorMessage != null || reportsProvider.errorMessage != null))
+                Container(
+                  margin: const EdgeInsets.only(bottom: 14),
+                  padding: const EdgeInsets.all(12),
+                  decoration: BoxDecoration(
+                    color: AppColors.dangerRose.withOpacity(0.1),
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.dangerRose.withOpacity(0.45)),
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.cloud_off_rounded, size: 18, color: AppColors.dangerRose),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          alertsProvider.errorMessage ?? reportsProvider.errorMessage ?? 'Unable to reach live backend.',
+                          style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: AppColors.dangerRose),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+              // Live Intelligence Summary Card
               RiskGaugeCard(
-                score: 82,
-                statusLabel: 'SECURE',
-                threatsBlocked: 0,
-                earlyAlerts: alertsProvider.alerts.length.clamp(1, 12),
-                riskyAccess: 3,
+                score: authProvider.isDemoMode ? 82 : (alertsProvider.alerts.isEmpty ? 90 : 72),
+                statusLabel: authProvider.isDemoMode
+                    ? 'DEMO PREVIEW'
+                    : (alertsProvider.errorMessage != null ? 'SYNC ERROR' : 'LIVE CONNECTED'),
+                threatsBlocked: reportsProvider.communityReports.length,
+                earlyAlerts: alertsProvider.alerts.length,
+                riskyAccess: alertsProvider.campaigns.length,
                 onScanTap: () {
                   if (onNavigateTab != null) {
                     onNavigateTab!(1); // Checker tab

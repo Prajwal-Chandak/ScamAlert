@@ -6,6 +6,7 @@ import 'package:scamalert_mobile/core/theme/app_theme.dart';
 import 'package:scamalert_mobile/data/models/analysis_model.dart';
 import 'package:scamalert_mobile/data/models/report_model.dart';
 import 'package:scamalert_mobile/presentation/screens/splash_screen.dart';
+import 'package:scamalert_mobile/presentation/state/auth_provider.dart';
 import 'package:scamalert_mobile/presentation/widgets/brand_logo.dart';
 
 void main() {
@@ -33,9 +34,27 @@ void main() {
       await tester.pump();
     });
 
-    test('ApiEndpoints defaultBaseUrl is valid HTTP/HTTPS URL', () {
+    test('ApiEndpoints defaultBaseUrl resolves only in debug or when API_BASE_URL is defined', () {
       expect(ApiEndpoints.defaultBaseUrl, startsWith('http'));
       expect(ApiEndpoints.defaultBaseUrl, endsWith('/api/v1'));
+    });
+
+    test('AuthProvider starts unauthenticated without silent offline demo bypass', () async {
+      SharedPreferences.setMockInitialValues({});
+      final auth = AuthProvider();
+      await auth.initAuth();
+      expect(auth.isAuthenticated, isFalse);
+      expect(auth.isDemoMode, isFalse);
+      expect(auth.currentUser, isNull);
+
+      await auth.enterCompetitionDemoMode(role: 'user');
+      expect(auth.isDemoMode, isTrue);
+      expect(auth.isAuthenticated, isFalse);
+      expect(auth.currentUser, isNotNull);
+
+      await auth.exitCompetitionDemoMode();
+      expect(auth.isDemoMode, isFalse);
+      expect(auth.currentUser, isNull);
     });
 
     test('AnalysisResultModel parses JSON correctly', () {

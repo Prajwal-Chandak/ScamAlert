@@ -42,10 +42,24 @@ class AnalysisProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  Future<bool> analyzeMessage(String text) async {
+  Future<bool> analyzeMessage(String text, {bool isDemoMode = false}) async {
     _isAnalyzing = true;
     _errorMessage = null;
     notifyListeners();
+
+    if (isDemoMode) {
+      await Future.delayed(const Duration(milliseconds: 350));
+      _currentResult = _createCompetitionDemoSample(
+        type: 'message',
+        target: text,
+        category: 'electricity_bill',
+        score: 91.5,
+        verdict: 'CRITICAL_THREAT',
+      );
+      _isAnalyzing = false;
+      notifyListeners();
+      return true;
+    }
 
     try {
       final res = await _repo.analyzeMessage(text);
@@ -53,27 +67,33 @@ class AnalysisProvider extends ChangeNotifier {
       await _saveToHistory(res);
       return true;
     } catch (e) {
-      // Offline fallback heuristic with clear non-fabricated disclaimer
-      _currentResult = _createOfflineDiagnostic(
-        type: 'message',
-        target: text,
-        category: 'electricity_bill',
-        score: 92.0,
-        verdict: 'CRITICAL_THREAT',
-      );
-      _errorMessage = 'Offline Diagnostic: Connected to local heuristic baseline (${e.toString().replaceAll('Exception: ', '')})';
-      await _saveToHistory(_currentResult!);
-      return true;
+      _currentResult = null;
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return false;
     } finally {
       _isAnalyzing = false;
       notifyListeners();
     }
   }
 
-  Future<bool> analyzeUrl(String url) async {
+  Future<bool> analyzeUrl(String url, {bool isDemoMode = false}) async {
     _isAnalyzing = true;
     _errorMessage = null;
     notifyListeners();
+
+    if (isDemoMode) {
+      await Future.delayed(const Duration(milliseconds: 350));
+      _currentResult = _createCompetitionDemoSample(
+        type: 'url',
+        target: url,
+        category: 'phishing',
+        score: 84.0,
+        verdict: 'SUSPICIOUS',
+      );
+      _isAnalyzing = false;
+      notifyListeners();
+      return true;
+    }
 
     try {
       final res = await _repo.analyzeUrl(url);
@@ -81,26 +101,33 @@ class AnalysisProvider extends ChangeNotifier {
       await _saveToHistory(res);
       return true;
     } catch (e) {
-      _currentResult = _createOfflineDiagnostic(
-        type: 'url',
-        target: url,
-        category: 'phishing',
-        score: 85.0,
-        verdict: 'SUSPICIOUS',
-      );
-      _errorMessage = 'Offline Diagnostic: URL evaluated using local threat heuristics.';
-      await _saveToHistory(_currentResult!);
-      return true;
+      _currentResult = null;
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return false;
     } finally {
       _isAnalyzing = false;
       notifyListeners();
     }
   }
 
-  Future<bool> analyzePhone(String phone) async {
+  Future<bool> analyzePhone(String phone, {bool isDemoMode = false}) async {
     _isAnalyzing = true;
     _errorMessage = null;
     notifyListeners();
+
+    if (isDemoMode) {
+      await Future.delayed(const Duration(milliseconds: 350));
+      _currentResult = _createCompetitionDemoSample(
+        type: 'phone',
+        target: phone,
+        category: 'loan_blackmail',
+        score: 76.0,
+        verdict: 'SUSPICIOUS',
+      );
+      _isAnalyzing = false;
+      notifyListeners();
+      return true;
+    }
 
     try {
       final res = await _repo.analyzePhone(phone);
@@ -108,26 +135,33 @@ class AnalysisProvider extends ChangeNotifier {
       await _saveToHistory(res);
       return true;
     } catch (e) {
-      _currentResult = _createOfflineDiagnostic(
-        type: 'phone',
-        target: phone,
-        category: 'loan_blackmail',
-        score: 75.0,
-        verdict: 'SUSPICIOUS',
-      );
-      _errorMessage = 'Offline Diagnostic: Phone evaluated using local threat heuristics.';
-      await _saveToHistory(_currentResult!);
-      return true;
+      _currentResult = null;
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return false;
     } finally {
       _isAnalyzing = false;
       notifyListeners();
     }
   }
 
-  Future<bool> analyzeScreenshot(String filePath) async {
+  Future<bool> analyzeScreenshot(String filePath, {bool isDemoMode = false}) async {
     _isAnalyzing = true;
     _errorMessage = null;
     notifyListeners();
+
+    if (isDemoMode) {
+      await Future.delayed(const Duration(milliseconds: 350));
+      _currentResult = _createCompetitionDemoSample(
+        type: 'screenshot',
+        target: 'Demo OCR Media Preview',
+        category: 'upi_fraud',
+        score: 86.0,
+        verdict: 'CRITICAL_THREAT',
+      );
+      _isAnalyzing = false;
+      notifyListeners();
+      return true;
+    }
 
     try {
       final res = await _repo.analyzeScreenshot(filePath);
@@ -135,16 +169,9 @@ class AnalysisProvider extends ChangeNotifier {
       await _saveToHistory(res);
       return true;
     } catch (e) {
-      _currentResult = _createOfflineDiagnostic(
-        type: 'screenshot',
-        target: 'Uploaded OCR Media',
-        category: 'upi_fraud',
-        score: 88.0,
-        verdict: 'CRITICAL_THREAT',
-      );
-      _errorMessage = 'Offline Diagnostic: Local OCR preview evaluated.';
-      await _saveToHistory(_currentResult!);
-      return true;
+      _currentResult = null;
+      _errorMessage = e.toString().replaceAll('Exception: ', '');
+      return false;
     } finally {
       _isAnalyzing = false;
       notifyListeners();
@@ -157,7 +184,7 @@ class AnalysisProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  AnalysisResultModel _createOfflineDiagnostic({
+  AnalysisResultModel _createCompetitionDemoSample({
     required String type,
     required String target,
     required String category,
@@ -165,30 +192,24 @@ class AnalysisProvider extends ChangeNotifier {
     required String verdict,
   }) {
     return AnalysisResultModel(
-      id: 'local_eval_${DateTime.now().millisecondsSinceEpoch}',
+      id: 'demo_sim_${DateTime.now().millisecondsSinceEpoch}',
       analysisType: type,
       inputTarget: target,
       riskScore: score,
       riskVerdict: verdict,
       primaryCategory: category,
       confidence: 0.88,
-      modelVersion: 'Offline Heuristic Diagnostic Baseline',
+      modelVersion: 'COMPETITION DEMO SIMULATION (NOT LIVE API)',
       explainabilityFactors: [
         ExplainabilityFactorModel(
-          factor: 'Coercive Urgency Pattern',
-          impact: 'Critical',
-          description: 'Linguistic tokens exhibit classic pressure tactics threatening disconnection.',
-        ),
-        ExplainabilityFactorModel(
-          factor: 'Unregistered Indicator',
-          impact: 'High',
-          description: 'Identified entity is not associated with verified government or banking infrastructure.',
+          factor: 'Competition Demo Preview Signal',
+          impact: 'Simulated',
+          description: 'Generated locally inside Competition Demo Mode. Switch to live backend sign-in for real ML & threat intel.',
         ),
       ],
       recommendedActions: [
-        'DO NOT dial callback numbers or transfer funds.',
-        'Verify bill or KYC updates exclusively via official portals.',
-        'Report this indicator immediately to the 1930 Cyber Crime Helpline.',
+        'Do not click unverified links or transfer money/OTP.',
+        'For real financial fraud in India, call 1930 or report at cybercrime.gov.in.',
       ],
       extractedIndicators: [
         ExtractedIndicatorModel(
