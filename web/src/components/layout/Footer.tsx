@@ -1,6 +1,7 @@
 import React from 'react';
-import { ShieldAlert, ExternalLink, Lock, FileCheck, PhoneCall, Heart } from 'lucide-react';
+import { ExternalLink, Lock, FileCheck, PhoneCall, Heart } from 'lucide-react';
 import { Link } from 'react-router-dom';
+import { BrandLogo } from '../common/BrandLogo';
 
 export const Footer: React.FC = () => {
   return (
@@ -44,14 +45,9 @@ export const Footer: React.FC = () => {
       {/* Main Footer Links */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-10 grid grid-cols-1 md:grid-cols-4 gap-8">
         <div className="space-y-3 md:col-span-1">
-          <div className="flex items-center space-x-2">
-            <ShieldAlert className="w-5 h-5 text-sky-400" />
-            <span className="font-bold text-slate-900 dark:text-white tracking-tight text-sm">
-              ScamAlert Early Warning
-            </span>
-          </div>
+          <BrandLogo size="sm" subtitle="Early Warning" />
           <p className="text-slate-500 dark:text-slate-400 text-xs leading-relaxed">
-            Community-powered digital fraud intelligence platform correlating threats, neutralizing syndicated campaigns, and protecting citizens through explainable AI.
+            One report. Shared intelligence. A safer digital community. Not an official government or law enforcement reporting portal — call 1930 or visit cybercrime.gov.in for official complaints.
           </p>
           <div className="flex items-center space-x-2 text-[11px] text-slate-400">
             <Lock className="w-3.5 h-3.5 text-teal-400" />
@@ -94,7 +90,7 @@ export const Footer: React.FC = () => {
           <ul className="space-y-2">
             <li>
               <a
-                href="http://127.0.0.1:8000/docs"
+                href="http://127.0.0.1:8000/api/v1/docs"
                 target="_blank"
                 rel="noreferrer"
                 className="hover:text-sky-400 transition-colors flex items-center space-x-1"

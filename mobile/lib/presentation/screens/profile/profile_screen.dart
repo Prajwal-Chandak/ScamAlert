@@ -8,6 +8,7 @@ import '../../state/analysis_provider.dart';
 import '../../state/theme_provider.dart';
 import '../checker/analysis_result_screen.dart';
 import '../auth/login_screen.dart';
+import '../../widgets/brand_logo.dart';
 
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
@@ -506,7 +507,52 @@ class ProfileScreen extends StatelessWidget {
               ),
             ),
 
-            const SizedBox(height: 24),
+            const SizedBox(height: 20),
+
+            // Official Emergency Guidance & Non-Government Disclaimer
+            Container(
+              padding: const EdgeInsets.all(14),
+              decoration: BoxDecoration(
+                color: AppColors.amberWarn.withOpacity(0.08),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(
+                  color: AppColors.amberWarn.withOpacity(0.35),
+                ),
+              ),
+              child: const Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Row(
+                    children: [
+                      BrandLogo(size: 26, showWordmark: false),
+                      SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          'Official Cybercrime Reporting & Disclaimer',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.amberWarn,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                  SizedBox(height: 8),
+                  Text(
+                    'ScamAlert is an independent community-powered threat intelligence platform and is NOT an official government, police, or banking agency.',
+                    style: TextStyle(fontSize: 11, height: 1.4),
+                  ),
+                  SizedBox(height: 6),
+                  Text(
+                    'In an active financial fraud emergency in India, immediately call the National Cyber Crime Helpline 1930 and file a complaint at cybercrime.gov.in.',
+                    style: TextStyle(fontSize: 11, fontWeight: FontWeight.w700, height: 1.4),
+                  ),
+                ],
+              ),
+            ),
+
+            const SizedBox(height: 20),
 
             // Logout Button
             OutlinedButton.icon(

@@ -1,7 +1,11 @@
 /// Centralized backend API endpoint definitions connecting to FastAPI backend
 class ApiEndpoints {
-  // 10.0.2.2 is Android emulator alias for host computer's 127.0.0.1
-  static const String defaultBaseUrl = 'http://10.0.2.2:8000/api/v1';
+  // Uses --dart-define=API_BASE_URL=https://... in production APK builds,
+  // or defaults to Android emulator host loopback alias for local testing.
+  static const String defaultBaseUrl = String.fromEnvironment(
+    'API_BASE_URL',
+    defaultValue: 'http://10.0.2.2:8000/api/v1',
+  );
 
   // Dynamic base url (can be overridden in settings for LAN physical devices)
   static String baseUrl = defaultBaseUrl;

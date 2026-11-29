@@ -1,8 +1,9 @@
 """Administration, moderation queues, and operational analytics under /api/v1/admin."""
 
-from typing import Optional
+from typing import Any, Dict, Optional
 from fastapi import APIRouter, Depends, Query, status
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.config import settings
 from app.core.database import get_db
 from app.core.dependencies import require_admin, require_moderator
 from app.models.user import User
@@ -16,6 +17,9 @@ from app.schemas.campaign import CampaignOut
 from app.schemas.common import PaginatedResponse
 from app.schemas.report import ReportOut
 from app.services import admin_service, campaign_service
+from app.services.fcm_service import is_fcm_configured
+from app.services.ml.classifier import get_ml_evaluation_summary
+from app.services.ml.embeddings import get_embedding_status
 
 router = APIRouter()
 
@@ -131,3 +135,43 @@ async def list_admin_campaigns(
         has_next=page < total_pages,
         has_prev=page > 1,
     )
+
+
+@router.get(
+    "/ml-evaluation",
+    status_code=status.HTTP_200_OK,
+    summary="Retrieve ML model evaluation metrics (Indian typology + UCI public benchmark)",
+)
+async def get_ml_evaluation(
+    current_user: User = Depends(require_moderator),
+) -> Dict[str, Any]:
+    """Return real measured ML evaluation reports across Indian fraud classes and UCI SMS Spam."""
+    return get_ml_evaluation_summary()
+
+
+@router.get(
+    "/providers-health",
+    status_code=status.HTTP_200_OK,
+    summary="Monitor health and configuration status of ML, embedding, FCM, and external threat APIs",
+)
+async def get_providers_health(
+    current_user: User = Depends(require_moderator),
+) -> Dict[str, Any]:
+    """Return non-secret health and configuration telemetry for all intelligence providers."""
+    fcm_ok, fcm_reason = is_fcm_configured()
+    emb_status = get_embedding_status()
+    return {
+        "embeddings": emb_status,
+        "google_safe_browsing": {
+            "configured": bool((settings.GOOGLE_SAFE_BROWSING_API_KEY or "").strip()),
+            "endpoint": "Safe Browsing Lookup v4 (non-commercial)",
+        },
+        "abuse_ch_urlhaus": {
+            "configured": bool((settings.URLHAUS_AUTH_KEY or "").strip()),
+            "auth_required_note": "Free Auth-Key from https://auth.abuse.ch/ required for live URLhaus queries",
+        },
+        "firebase_fcm": {
+            "configured": fcm_ok,
+            "reason": fcm_reason,
+        },
+    }

@@ -6,7 +6,7 @@ import 'presentation/state/analysis_provider.dart';
 import 'presentation/state/auth_provider.dart';
 import 'presentation/state/reports_provider.dart';
 import 'presentation/state/theme_provider.dart';
-import 'presentation/screens/main_navigation_shell.dart';
+import 'presentation/screens/splash_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -34,7 +34,7 @@ class ScamAlertMobileApp extends StatelessWidget {
             themeMode: themeProvider.themeMode,
             theme: AppTheme.lightTheme,
             darkTheme: AppTheme.darkTheme,
-            home: const MainNavigationShell(),
+            home: const SplashScreen(),
           );
         },
       ),

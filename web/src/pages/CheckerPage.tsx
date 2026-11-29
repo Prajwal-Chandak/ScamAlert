@@ -11,6 +11,11 @@ import {
   CheckCircle,
   Sparkles,
   RefreshCw,
+  ClipboardPaste,
+  History,
+  ChevronDown,
+  ChevronUp,
+  Info,
 } from 'lucide-react';
 import { RiskGauge } from '../components/common/RiskGauge';
 import { analysisService } from '../services/api';
@@ -18,11 +23,12 @@ import { AnalysisResponse } from '../types';
 import { useToast } from '../context/ToastContext';
 
 type TabType = 'message' | 'url' | 'phone' | 'screenshot';
+const HISTORY_KEY = 'scamalert_analysis_history';
 
 export const CheckerPage: React.FC = () => {
   const [searchParams] = useSearchParams();
   const navigate = useNavigate();
-  const { success, info, warning, error } = useToast();
+  const { success, info, error } = useToast();
 
   const [activeTab, setActiveTab] = useState<TabType>('message');
   const [messageText, setMessageText] = useState('');
@@ -31,6 +37,29 @@ export const CheckerPage: React.FC = () => {
   const [screenshotFile, setScreenshotFile] = useState<File | null>(null);
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState<AnalysisResponse | null>(null);
+  const [backendError, setBackendError] = useState<string | null>(null);
+  const [showTechEvidence, setShowTechEvidence] = useState(false);
+  const [history, setHistory] = useState<AnalysisResponse[]>(() => {
+    try {
+      const saved = localStorage.getItem(HISTORY_KEY);
+      return saved ? JSON.parse(saved) : [];
+    } catch {
+      return [];
+    }
+  });
+
+  const handlePaste = async () => {
+    try {
+      const txt = await navigator.clipboard.readText();
+      if (!txt) return;
+      if (activeTab === 'message') setMessageText(txt);
+      else if (activeTab === 'url') setTargetUrl(txt);
+      else if (activeTab === 'phone') setPhoneNumber(txt);
+      info('Clipboard Pasted', 'Content ready for scanning.');
+    } catch {
+      info('Clipboard Access', 'Use Ctrl+V to paste into the input box.');
+    }
+  };
 
   // Auto-fill from query parameter if present from Hero
   useEffect(() => {
@@ -61,22 +90,23 @@ export const CheckerPage: React.FC = () => {
     info('Example Scenario Loaded', 'Click "Run Neural Analysis" to evaluate.');
   };
 
-  const handleAnalyze = async (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleAnalyze = async (e?: React.FormEvent) => {
+    if (e) e.preventDefault();
     setIsAnalyzing(true);
     setResult(null);
+    setBackendError(null);
 
     try {
       let res: AnalysisResponse;
       if (activeTab === 'message') {
         if (!messageText.trim()) throw new Error('Please enter text to analyze');
-        res = await analysisService.analyzeMessage({ message_text: messageText });
+        res = await analysisService.analyzeMessage({ message: messageText });
       } else if (activeTab === 'url') {
         if (!targetUrl.trim()) throw new Error('Please enter a URL to inspect');
-        res = await analysisService.analyzeUrl({ target_url: targetUrl });
+        res = await analysisService.analyzeUrl({ url: targetUrl });
       } else if (activeTab === 'phone') {
         if (!phoneNumber.trim()) throw new Error('Please enter a phone number');
-        res = await analysisService.analyzePhone({ phone_number: phoneNumber });
+        res = await analysisService.analyzePhone({ phone: phoneNumber });
       } else {
         if (!screenshotFile) throw new Error('Please upload an image or screenshot');
         const formData = new FormData();
@@ -85,58 +115,23 @@ export const CheckerPage: React.FC = () => {
       }
 
       setResult(res);
-      success('Threat Assessment Complete', `Risk Score: ${res.risk_score}/100 (${res.risk_verdict})`);
+      setHistory((prev) => {
+        const next = [res, ...prev.filter((h) => h.id !== res.id)].slice(0, 8);
+        try {
+          localStorage.setItem(HISTORY_KEY, JSON.stringify(next));
+        } catch {
+          // ignore storage quota errors
+        }
+        return next;
+      });
+      success('Threat Assessment Complete', `${res.classification_label || res.risk_verdict} (${res.risk_score}/100)`);
     } catch (err: any) {
-      console.warn('API error, providing fallback evaluation', err);
-      const simulated: AnalysisResponse = {
-        id: `ana_offline_${Date.now()}`,
-        analysis_type: activeTab,
-        input_target: activeTab === 'message' ? messageText : activeTab === 'url' ? targetUrl : phoneNumber,
-        risk_score: 92,
-        risk_verdict: 'CRITICAL_THREAT',
-        primary_category: activeTab === 'url' ? 'phishing' : 'electricity_bill',
-        confidence: 0.94,
-        model_version: 'Offline Fallback (Backend Unreachable)',
-        explainability_factors: [
-          {
-            factor: 'Urgency & Coercive Deadline',
-            impact: 'critical',
-            description: 'Message creates artificial panic threatening disconnection within a few hours.',
-          },
-          {
-            factor: 'Unregistered Phishing FQDN',
-            impact: 'critical',
-            description: 'Domain was registered less than 72 hours ago on an untrusted registrar.',
-          },
-          {
-            factor: 'Mule Contact Vector',
-            impact: 'high',
-            description: 'Phone number has 200+ prior abuse flags across state cyber cells.',
-          },
-        ],
-        recommended_actions: [
-          'DO NOT click on any link or dial callback numbers.',
-          'Verify your actual bill directly through official DISCOM portal or electricity app.',
-          'Report this number directly to National Cyber Crime helpline 1930.',
-        ],
-        extracted_indicators: [
-          {
-            indicator_type: 'domain',
-            raw_value: 'm-bijlibill-discom.info',
-            normalized_value: 'm-bijlibill-discom.info',
-            masked_value: 'm-bijli***.info',
-          },
-          {
-            indicator_type: 'phone',
-            raw_value: '+919876543210',
-            normalized_value: '+919876543210',
-            masked_value: '+91 98765 ***10',
-          },
-        ],
-        created_at: new Date().toISOString(),
-      };
-      setResult(simulated);
-      warning('Offline Fallback Mode', 'Backend service unreachable. Displaying local heuristic estimate with unverified confidence.');
+      const msg =
+        err?.response?.data?.detail ||
+        err?.message ||
+        'Unable to reach ScamAlert backend analysis API. Please verify the FastAPI server is running.';
+      setBackendError(typeof msg === 'string' ? msg : JSON.stringify(msg));
+      error('Analysis Unavailable', 'Could not complete live scan.');
     } finally {
       setIsAnalyzing(false);
     }
@@ -303,11 +298,21 @@ export const CheckerPage: React.FC = () => {
             </div>
           )}
 
-          <div className="flex justify-end pt-2">
+          <div className="flex items-center justify-between pt-2">
+            {activeTab !== 'screenshot' ? (
+              <button
+                type="button"
+                onClick={handlePaste}
+                className="px-3.5 py-2 rounded-xl border border-slate-200 dark:border-slate-800 text-xs font-semibold text-slate-600 dark:text-slate-300 hover:border-sky-500 flex items-center space-x-1.5"
+              >
+                <ClipboardPaste className="w-3.5 h-3.5 text-[#14B8A6]" />
+                <span>Paste from Clipboard</span>
+              </button>
+            ) : <div />}
             <button
               type="submit"
               disabled={isAnalyzing}
-              className="px-6 py-3 rounded-xl bg-sky-600 hover:bg-sky-500 text-white font-bold text-xs uppercase tracking-wider shadow-glow-blue flex items-center space-x-2 transition-all disabled:opacity-50"
+              className="px-6 py-3 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white font-bold text-xs uppercase tracking-wider shadow-glow-blue flex items-center space-x-2 transition-all disabled:opacity-50"
             >
               {isAnalyzing ? (
                 <>
@@ -325,6 +330,26 @@ export const CheckerPage: React.FC = () => {
         </form>
       </div>
 
+      {/* Honest Backend Unavailable / Error Panel */}
+      {backendError && (
+        <div className="p-6 rounded-2xl border border-rose-500/40 bg-rose-500/10 text-rose-200 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start space-x-3">
+            <AlertTriangle className="w-5 h-5 text-rose-400 shrink-0 mt-0.5" />
+            <div className="space-y-1">
+              <h3 className="text-sm font-bold text-white">Live Analysis Service Unavailable</h3>
+              <p className="text-xs text-rose-200/90">{backendError}</p>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => handleAnalyze()}
+            className="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-bold shrink-0"
+          >
+            Retry Scan
+          </button>
+        </div>
+      )}
+
       {/* Analysis Results Display */}
       {result && (
         <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 p-6 md:p-8 shadow-2xl space-y-8 animate-fadeIn">
@@ -332,15 +357,22 @@ export const CheckerPage: React.FC = () => {
           <div className="flex flex-col md:flex-row items-center justify-between gap-6 pb-6 border-b border-slate-200 dark:border-slate-800">
             <div className="flex items-center space-x-6">
               <RiskGauge score={result.risk_score} verdict={result.risk_verdict} size={160} />
-              <div className="space-y-1">
-                <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
-                  Primary Classification
-                </span>
+              <div className="space-y-1.5">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] font-mono uppercase tracking-wider text-slate-400">
+                    {result.classification_label || result.risk_verdict.replace('_', ' ')}
+                  </span>
+                  {result.evidence_completeness && (
+                    <span className="text-[10px] font-mono px-2 py-0.5 rounded-full border border-teal-500/30 bg-teal-500/10 text-[#14B8A6]">
+                      Evidence: {result.evidence_completeness}
+                    </span>
+                  )}
+                </div>
                 <h3 className="text-xl font-extrabold text-slate-900 dark:text-white capitalize">
                   {result.primary_category.replace('_', ' ')}
                 </h3>
                 <p className="text-xs text-slate-500 font-mono">
-                  Engine: {result.model_version} • Confidence: {(result.confidence * 100).toFixed(1)}%
+                  Engine: {result.model_version} • Pattern Match Score: {(result.confidence * 100).toFixed(1)}%
                 </p>
               </div>
             </div>
@@ -432,6 +464,72 @@ export const CheckerPage: React.FC = () => {
                 </div>
               ))}
             </div>
+          </div>
+
+          {/* Expandable Technical Evidence Details */}
+          <div className="pt-2 border-t border-slate-200 dark:border-slate-800">
+            <button
+              type="button"
+              onClick={() => setShowTechEvidence((s) => !s)}
+              className="flex items-center justify-between w-full text-left text-xs font-mono font-bold text-slate-500 hover:text-slate-900 dark:hover:text-white py-2"
+            >
+              <span className="flex items-center space-x-1.5">
+                <Info className="w-3.5 h-3.5 text-[#14B8A6]" />
+                <span>Technical Evidence & Model Provenance</span>
+              </span>
+              {showTechEvidence ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+            </button>
+            {showTechEvidence && (
+              <div className="mt-2 p-4 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 space-y-2 text-xs font-mono text-slate-500 dark:text-slate-400">
+                <p><strong>Analysis ID:</strong> {result.id}</p>
+                <p><strong>Evidence Sources Consulted:</strong> {(result.evidence_sources || ['ML Classifier']).join(' • ')}</p>
+                <p><strong>Timestamp:</strong> {new Date(result.created_at).toLocaleString()}</p>
+                {result.confidence_disclaimer && (
+                  <p className="text-[11px] text-amber-500/90 pt-1">{result.confidence_disclaimer}</p>
+                )}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Local Analysis History */}
+      {history.length > 0 && (
+        <div className="rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900/60 p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400 flex items-center space-x-2">
+              <History className="w-4 h-4 text-[#14B8A6]" />
+              <span>Recent Scan History ({history.length})</span>
+            </h3>
+            <button
+              type="button"
+              onClick={() => {
+                localStorage.removeItem(HISTORY_KEY);
+                setHistory([]);
+              }}
+              className="text-[11px] text-slate-400 hover:text-rose-400"
+            >
+              Clear History
+            </button>
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+            {history.map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => setResult(item)}
+                className="p-3 rounded-xl border border-slate-200 dark:border-slate-800 bg-slate-50 dark:bg-slate-950 text-left hover:border-sky-500 transition-colors"
+              >
+                <div className="flex items-center justify-between text-[10px] font-mono mb-1">
+                  <span className="uppercase text-sky-400 font-bold">{item.analysis_type}</span>
+                  <span className="font-bold text-slate-900 dark:text-white">{item.risk_score}/100</span>
+                </div>
+                <p className="text-xs font-semibold text-slate-800 dark:text-slate-200 truncate">
+                  {item.primary_category.replace('_', ' ')}
+                </p>
+                <p className="text-[10px] text-slate-400 truncate mt-0.5">{item.risk_verdict}</p>
+              </button>
+            ))}
           </div>
         </div>
       )}

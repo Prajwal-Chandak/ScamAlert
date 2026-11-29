@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <!-- Concept A (Selected): Geometric Shield + Connected Hexagonal Intelligence Network -->
+  <path d="M64 10 L108 26 V60 C108 87.5 89 109.5 64 118 C39 109.5 20 87.5 20 60 V26 L64 10 Z" fill="#0B1220" stroke="#14B8A6" stroke-width="4.5" stroke-linejoin="round"/>
+  <polygon points="64,34 86,47 86,73 64,86 42,73 42,47" stroke="#2563EB" stroke-width="3" stroke-linejoin="round"/>
+  <circle cx="64" cy="34" r="3.8" fill="#14B8A6"/><circle cx="86" cy="47" r="3.8" fill="#14B8A6"/>
+  <circle cx="86" cy="73" r="3.8" fill="#10B981"/><circle cx="64" cy="86" r="3.8" fill="#10B981"/>
+  <circle cx="42" cy="73" r="3.8" fill="#2563EB"/><circle cx="42" cy="47" r="3.8" fill="#2563EB"/>
+  <line x1="64" y1="47" x2="64" y2="73" stroke="#14B8A6" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="52.5" y1="53.5" x2="75.5" y2="66.5" stroke="#14B8A6" stroke-width="2.6" stroke-linecap="round"/>
+  <line x1="75.5" y1="53.5" x2="52.5" y2="66.5" stroke="#14B8A6" stroke-width="2.6" stroke-linecap="round"/>
+  <circle cx="64" cy="60" r="5" fill="#10B981"/>
+</svg>

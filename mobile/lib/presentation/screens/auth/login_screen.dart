@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../core/constants/app_colors.dart';
 import '../../state/auth_provider.dart';
+import '../../widgets/brand_logo.dart';
 import '../main_navigation_shell.dart';
 import 'register_screen.dart';
 
@@ -72,28 +73,7 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 // Top Shield Brand Icon
-                Container(
-                  width: 72,
-                  height: 72,
-                  decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    gradient: const LinearGradient(
-                      colors: [AppColors.cyberGreen, AppColors.electricBlue],
-                    ),
-                    boxShadow: [
-                      BoxShadow(
-                        color: AppColors.cyberGreen.withOpacity(0.35),
-                        blurRadius: 20,
-                        spreadRadius: 2,
-                      ),
-                    ],
-                  ),
-                  child: const Icon(
-                    Icons.shield_rounded,
-                    size: 38,
-                    color: Color(0xFF070B14),
-                  ),
-                ),
+                const BrandLogo(size: 72, showWordmark: false),
                 const SizedBox(height: 18),
                 Text(
                   'ScamAlert Mobile',

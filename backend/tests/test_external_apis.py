@@ -64,7 +64,7 @@ async def test_urlhaus_query_structure():
     assert "status" in res
     assert "lookup_timestamp" in res
     assert isinstance(res["is_threat"], bool)
-    assert res["status"] in ["CLEAN", "THREAT_DETECTED", "NOT_FOUND", "UNAVAILABLE", "TIMEOUT", "API_ERROR", "RATE_LIMITED"]
+    assert res["status"] in ["CLEAN", "THREAT_DETECTED", "NOT_FOUND", "UNAVAILABLE", "TIMEOUT", "API_ERROR", "RATE_LIMITED", "AUTH_REQUIRED"]
 
 
 @pytest.mark.asyncio

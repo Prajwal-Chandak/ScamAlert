@@ -4,6 +4,7 @@ from datetime import datetime, timezone
 import time
 from typing import Any, Dict, List, Optional, Tuple
 import httpx
+from app.core.config import settings
 
 URLHAUS_ENDPOINT = "https://urlhaus-api.abuse.ch/v1/url/"
 
@@ -32,12 +33,17 @@ async def check_url_urlhaus(target_url: str) -> Dict[str, Any]:
                 "lookup_timestamp": now_utc,
             }
 
+    auth_key = (settings.URLHAUS_AUTH_KEY or "").strip()
+    headers = {"User-Agent": "ScamAlert-Threat-Intelligence/1.0"}
+    if auth_key:
+        headers["Auth-Key"] = auth_key
+
     try:
         async with httpx.AsyncClient(timeout=6.0) as client:
             resp = await client.post(
                 URLHAUS_ENDPOINT,
                 data={"url": clean_url},
-                headers={"User-Agent": "ScamAlert-Threat-Intelligence/1.0"},
+                headers=headers,
             )
 
         if resp.status_code == 200:
@@ -93,6 +99,21 @@ async def check_url_urlhaus(target_url: str) -> Dict[str, Any]:
                     "message": f"URLhaus returned query status: {query_status}",
                     "raw_response": data,
                 }
+        elif resp.status_code in (401, 403):
+            result = {
+                "provider": "abuse.ch URLhaus",
+                "source_name": "abuse.ch URLhaus",
+                "lookup_timestamp": now_utc,
+                "status": "AUTH_REQUIRED",
+                "is_threat": False,
+                "threat": None,
+                "url_status": None,
+                "tags": [],
+                "payload_count": 0,
+                "risk_contribution": 0.0,
+                "message": "URLhaus API requires a free Auth-Key from https://auth.abuse.ch/. Configure URLHAUS_AUTH_KEY in backend/.env.",
+                "raw_response": None,
+            }
         elif resp.status_code == 429:
             result = {
                 "provider": "abuse.ch URLhaus",

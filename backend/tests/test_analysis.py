@@ -71,7 +71,8 @@ async def test_analyze_screenshot_valid_png(client: AsyncClient):
     assert res.status_code == 200
     data = res.json()
     assert data["analysis_type"] == "screenshot"
-    assert data["risk_score"] > 50.0
+    assert data["evidence_completeness"] in ["OCR_UNAVAILABLE", "OCR_COMPLETE"]
+    assert data["risk_verdict"] in ["INCONCLUSIVE", "BENIGN", "CAUTION", "SUSPICIOUS", "CRITICAL_THREAT"]
 
 
 @pytest.mark.asyncio

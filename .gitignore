@@ -9,6 +9,9 @@ firebase-key.json
 *firebase*.json
 google-services.json
 GoogleService-Info.plist
+*.jks
+*.keystore
+key.properties
 
 # Python
 __pycache__/

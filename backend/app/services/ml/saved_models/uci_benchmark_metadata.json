@@ -1,0 +1,34 @@
+{
+  "model_version": "ScamAlert-UCI-Binary-v1.0",
+  "dataset": "UCI SMS Spam Collection (Almeida & Hidalgo, CC BY 4.0)",
+  "trained_at": "2026-11-29T07:18:29.869223+00:00",
+  "raw_samples": 5574,
+  "deduplicated_samples": 5105,
+  "duplicates_removed": 469,
+  "train_samples": 3573,
+  "validation_samples": 766,
+  "test_samples": 766,
+  "spam_ratio": 0.1185,
+  "validation_accuracy": 0.983,
+  "test_accuracy": 0.9896,
+  "precision": 0.956,
+  "recall": 0.956,
+  "f1_score": 0.956,
+  "roc_auc": 0.9942,
+  "pr_auc": 0.9782,
+  "confusion_matrix": [
+    [
+      671,
+      4
+    ],
+    [
+      4,
+      87
+    ]
+  ],
+  "true_negatives": 671,
+  "false_positives": 4,
+  "false_negatives": 4,
+  "true_positives": 87,
+  "avg_inference_latency_ms": 0.0717
+}

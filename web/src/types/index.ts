@@ -17,7 +17,7 @@ export type ReportStatus = 'submitted' | 'under_review' | 'verified' | 'rejected
 
 export type UrgencyLevel = 'low' | 'medium' | 'high' | 'critical';
 
-export type RiskVerdict = 'BENIGN' | 'CAUTION' | 'SUSPICIOUS' | 'CRITICAL_THREAT';
+export type RiskVerdict = 'BENIGN' | 'CAUTION' | 'SUSPICIOUS' | 'CRITICAL_THREAT' | 'INCONCLUSIVE';
 
 export type UserRole = 'user' | 'moderator' | 'admin';
 
@@ -81,8 +81,12 @@ export interface AnalysisResponse {
   input_target?: string | null;
   risk_score: number;
   risk_verdict: RiskVerdict;
+  classification_label?: string;
   primary_category: ScamType;
   confidence: number;
+  confidence_disclaimer?: string;
+  evidence_completeness?: string;
+  evidence_sources?: string[];
   model_version: string;
   explainability_factors: ExplainabilityFactor[];
   recommended_actions: string[];
@@ -151,20 +155,45 @@ export interface CampaignGraphData {
   edges: GraphEdge[];
 }
 
+export type AlertSeverity =
+  | 'informational'
+  | 'advisory'
+  | 'elevated_risk'
+  | 'high_risk'
+  | 'critical_verified_threat';
+
+export type AlertLifecycleStatus =
+  | 'draft'
+  | 'pending_verification'
+  | 'approved'
+  | 'published'
+  | 'updated'
+  | 'expired'
+  | 'withdrawn';
+
 export interface Alert {
   id: string;
   campaign_id?: string | null;
   title: string;
   alert_level: 'info' | 'warning' | 'critical';
-  category: ScamType;
+  severity?: AlertSeverity;
+  lifecycle_status?: AlertLifecycleStatus;
+  category: ScamType | string;
   target_region: string;
   message: string;
+  evidence_summary?: string | null;
+  recommended_actions?: string[];
+  source_info?: string;
   indicators_preview: Array<{
-    type: string;
+    type?: string;
+    indicator_type?: string;
     value: string;
   }>;
   is_active: boolean;
+  approved_by?: string | null;
+  published_at?: string | null;
   expires_at: string;
+  updated_at?: string | null;
   created_at: string;
 }
 
@@ -186,6 +215,9 @@ export interface UserPreferences {
   notify_sms: boolean;
   preferred_region: string;
   subscribed_categories: string[];
+  min_severity?: string;
+  quiet_hours_start?: string | null;
+  quiet_hours_end?: string | null;
   dark_mode: boolean;
 }
 

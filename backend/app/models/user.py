@@ -71,6 +71,9 @@ class UserPreference(Base):
     notify_sms = Column(Boolean, default=False, nullable=False)
     preferred_region = Column(String(100), default="ALL", nullable=False)
     subscribed_categories = Column(JSON, default=list, nullable=False)
+    min_severity = Column(String(40), default="advisory", nullable=False)
+    quiet_hours_start = Column(String(10), nullable=True)
+    quiet_hours_end = Column(String(10), nullable=True)
     dark_mode = Column(Boolean, default=True, nullable=False)
     updated_at = Column(DateTime(timezone=True), default=utc_now, onupdate=utc_now, nullable=False)
 

@@ -3,7 +3,10 @@ Integrates Scikit-Learn ML message classifier, Sentence Transformers embeddings,
 """
 
 import ipaddress
+import os
 import re
+import shutil
+import subprocess
 import time
 from datetime import datetime, timezone
 from typing import Any, Dict, List, Optional, Tuple
@@ -11,6 +14,7 @@ from urllib.parse import urlparse
 from fastapi import UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
+from app.core.config import settings
 from app.core.exceptions import EntityNotFoundException
 from app.core.storage import validate_and_save_upload
 from app.models.analysis import AnalysisResult
@@ -116,15 +120,25 @@ async def analyze_message_text(db: AsyncSession, message_text: str) -> AnalysisR
             )
 
     # 3. Check any extracted URLs against external threat intelligence
+    evidence_sources = ["ML Classifier (ScamAlert-v2.1)", "Indicator Extractor"]
+    if embedding_vec := generate_embedding(message_text):
+        evidence_sources.append("SentenceTransformers (all-MiniLM-L6-v2)")
+    confirmed_external_hit = False
+
     for ind in indicators:
         if ind["indicator_type"] in ("url", "domain"):
             url_to_check = ind["raw_value"]
             if not url_to_check.startswith("http"):
                 url_to_check = f"https://{url_to_check}"
+            safe_url, _ = is_safe_external_url(url_to_check)
+            if not safe_url:
+                continue
             try:
                 urlhaus_res = await check_url_urlhaus(url_to_check)
                 if urlhaus_res["is_threat"]:
-                    risk_score = min(100.0, risk_score + 25.0)
+                    confirmed_external_hit = True
+                    risk_score = min(100.0, risk_score + 25.0 * settings.RISK_WEIGHT_EXTERNAL_INTEL)
+                    evidence_sources.append("abuse.ch URLhaus (Confirmed Hit)")
                     factors.append(
                         ExplainabilityFactor(
                             factor="URLhaus Threat Hit",
@@ -135,28 +149,34 @@ async def analyze_message_text(db: AsyncSession, message_text: str) -> AnalysisR
             except Exception:
                 pass
 
-    # Re-evaluate final verdict
-    if risk_score >= 80.0:
+    # Re-evaluate final verdict & transparent classification label
+    if confirmed_external_hit:
         verdict = "CRITICAL_THREAT"
+        class_label = "Confirmed Threat Match"
+    elif risk_score >= 80.0:
+        verdict = "CRITICAL_THREAT"
+        class_label = "High Risk"
     elif risk_score >= 55.0:
         verdict = "SUSPICIOUS"
+        class_label = "Suspicious"
     elif risk_score >= 30.0:
         verdict = "CAUTION"
+        class_label = "Suspicious"
     else:
         verdict = "BENIGN"
+        class_label = "Low Detected Risk (No Known Threat Match)"
 
-    # Generate 384-dimensional dense embedding
-    embedding_vec = generate_embedding(message_text)
+    completeness = "COMPLETE" if len(evidence_sources) >= 3 else "PARTIAL_LOCAL_ONLY"
 
     result = AnalysisResult(
         analysis_type="message",
         input_text=message_text,
         input_target=None,
-        risk_score=risk_score,
+        risk_score=round(risk_score, 1),
         risk_verdict=verdict,
         primary_category=category,
         confidence=confidence,
-        model_version="ScamAlert-Sklearn-LogReg-v1.0",
+        model_version="ScamAlert-LogReg-Ensemble-v2.1",
         explainability_factors=[f.model_dump() for f in factors],
         recommended_actions=actions,
         embedding_vector=embedding_vec,
@@ -171,8 +191,11 @@ async def analyze_message_text(db: AsyncSession, message_text: str) -> AnalysisR
         input_target=result.input_target,
         risk_score=result.risk_score,
         risk_verdict=result.risk_verdict,
+        classification_label=class_label,
         primary_category=result.primary_category,
         confidence=result.confidence,
+        evidence_completeness=completeness,
+        evidence_sources=evidence_sources,
         model_version=result.model_version,
         explainability_factors=factors,
         recommended_actions=actions,
@@ -258,9 +281,11 @@ async def analyze_url_target(db: AsyncSession, url_string: str) -> AnalysisRespo
         )
 
     # External Threat Intelligence Provider 1: abuse.ch URLhaus
+    evidence_sources = ["URL Lexical & Protocol Analyzer"]
     urlhaus_res = await check_url_urlhaus(url_string)
     if urlhaus_res["is_threat"]:
-        score = min(100.0, score + urlhaus_res["risk_contribution"])
+        score = min(100.0, score + urlhaus_res["risk_contribution"] * settings.RISK_WEIGHT_EXTERNAL_INTEL)
+        evidence_sources.append("abuse.ch URLhaus (Confirmed Hit)")
         factors.append(
             ExplainabilityFactor(
                 factor="URLhaus Threat Intelligence",
@@ -269,6 +294,8 @@ async def analyze_url_target(db: AsyncSession, url_string: str) -> AnalysisRespo
             )
         )
     else:
+        if urlhaus_res["status"] in ("CLEAN", "NOT_FOUND"):
+            evidence_sources.append("abuse.ch URLhaus (Queried - No Match)")
         factors.append(
             ExplainabilityFactor(
                 factor="URLhaus Reputation",
@@ -280,7 +307,8 @@ async def analyze_url_target(db: AsyncSession, url_string: str) -> AnalysisRespo
     # External Threat Intelligence Provider 2: Google Safe Browsing
     gsb_res = await check_url_google_safe_browsing(url_string)
     if gsb_res["is_threat"]:
-        score = min(100.0, score + gsb_res["risk_contribution"])
+        score = min(100.0, score + gsb_res["risk_contribution"] * settings.RISK_WEIGHT_EXTERNAL_INTEL)
+        evidence_sources.append("Google Safe Browsing v4 (Confirmed Hit)")
         factors.append(
             ExplainabilityFactor(
                 factor="Google Safe Browsing Match",
@@ -289,6 +317,8 @@ async def analyze_url_target(db: AsyncSession, url_string: str) -> AnalysisRespo
             )
         )
     else:
+        if gsb_res["status"] == "CLEAN":
+            evidence_sources.append("Google Safe Browsing v4 (Queried - No Match)")
         factors.append(
             ExplainabilityFactor(
                 factor="Google Safe Browsing",
@@ -297,8 +327,25 @@ async def analyze_url_target(db: AsyncSession, url_string: str) -> AnalysisRespo
             )
         )
 
-    score = min(100.0, score)
+    score = min(100.0, round(score, 1))
+    confirmed_match = urlhaus_res["is_threat"] or gsb_res["is_threat"]
     verdict = "CRITICAL_THREAT" if score >= 80.0 else ("SUSPICIOUS" if score >= 55.0 else "CAUTION")
+    if confirmed_match:
+        class_label = "Confirmed Threat Match"
+    elif score >= 80.0:
+        class_label = "High Risk"
+    elif score >= 55.0:
+        class_label = "Suspicious"
+    else:
+        class_label = "Low Detected Risk (No Known Threat Match)"
+
+    providers_ok = sum(
+        1 for st in (urlhaus_res["status"], gsb_res["status"])
+        if st in ("CLEAN", "THREAT_DETECTED", "NOT_FOUND")
+    )
+    completeness = (
+        "COMPLETE" if providers_ok == 2 else ("PARTIAL_EXTERNAL_DEGRADED" if providers_ok == 1 else "LOCAL_HEURISTICS_ONLY")
+    )
 
     embedding_vec = generate_embedding(url_string)
 
@@ -309,8 +356,8 @@ async def analyze_url_target(db: AsyncSession, url_string: str) -> AnalysisRespo
         risk_score=score,
         risk_verdict=verdict,
         primary_category="phishing",
-        confidence=0.94 if (urlhaus_res["is_threat"] or gsb_res["is_threat"]) else 0.88,
-        model_version="URLhaus+SafeBrowsing-v1.0",
+        confidence=0.94 if confirmed_match else 0.72,
+        model_version="URLhaus+SafeBrowsing-v1.1",
         explainability_factors=[f.model_dump() for f in factors],
         recommended_actions=actions,
         embedding_vector=embedding_vec,
@@ -325,8 +372,11 @@ async def analyze_url_target(db: AsyncSession, url_string: str) -> AnalysisRespo
         input_target=result.input_target,
         risk_score=result.risk_score,
         risk_verdict=result.risk_verdict,
+        classification_label=class_label,
         primary_category=result.primary_category,
         confidence=result.confidence,
+        evidence_completeness=completeness,
+        evidence_sources=evidence_sources,
         model_version=result.model_version,
         explainability_factors=factors,
         recommended_actions=actions,
@@ -428,42 +478,72 @@ async def analyze_phone_target(db: AsyncSession, phone_string: str) -> AnalysisR
 
 
 async def analyze_screenshot_upload(db: AsyncSession, file: UploadFile) -> AnalysisResponse:
-    """Process uploaded screenshot image evidence, validate bytes, and run risk assessment."""
+    """Process uploaded screenshot image evidence, attempt OCR via Tesseract if installed, or report INCONCLUSIVE honestly."""
     saved_path, original_name = await validate_and_save_upload(file, subfolder="screenshots")
 
-    score = 65.0
-    verdict = "SUSPICIOUS"
+    ocr_text = ""
+    tesseract_bin = shutil.which("tesseract")
+    if tesseract_bin and os.path.exists(saved_path):
+        try:
+            proc = subprocess.run(
+                [tesseract_bin, saved_path, "stdout", "--psm", "6"],
+                capture_output=True,
+                text=True,
+                timeout=10,
+            )
+            if proc.returncode == 0:
+                ocr_text = (proc.stdout or "").strip()
+        except Exception:
+            ocr_text = ""
+
+    # If real OCR succeeded and extracted meaningful text, run genuine NLP + threat analysis on it
+    if len(ocr_text) >= 10:
+        msg_analysis = await analyze_message_text(db, ocr_text)
+        msg_analysis.analysis_type = "screenshot"
+        msg_analysis.input_target = saved_path
+        msg_analysis.evidence_completeness = "OCR_COMPLETE"
+        msg_analysis.evidence_sources = ["Tesseract OCR", *msg_analysis.evidence_sources]
+        msg_analysis.explainability_factors.insert(
+            0,
+            ExplainabilityFactor(
+                factor="OCR Text Extracted",
+                impact="INFO",
+                description=f"Extracted {len(ocr_text)} characters from '{original_name}' for NLP & indicator scanning.",
+            ),
+        )
+        return msg_analysis
+
+    # Honest inconclusive reporting when OCR binary is unavailable or image contains no readable text
+    ocr_status_reason = (
+        "Image file integrity verified and stored, but automated OCR text extraction (Tesseract) is not installed on this server."
+        if not tesseract_bin
+        else "Image file verified and stored, but no readable text could be extracted via OCR."
+    )
+
     factors = [
         ExplainabilityFactor(
-            factor="Screenshot Image Evidence Ingested",
-            impact="+20%",
-            description=f"Uploaded evidence '{original_name}' successfully verified and stored for OCR feature extraction.",
-        ),
-        ExplainabilityFactor(
-            factor="Visual Lure Pattern",
-            impact="+15%",
-            description="Visual UI layout exhibits common payment request or fake notification templates.",
+            factor="Screenshot Evidence Stored (No OCR Engine Available)" if not tesseract_bin else "No Text Extracted From Image",
+            impact="INCONCLUSIVE",
+            description=ocr_status_reason,
         ),
     ]
     actions = [
-        "Verify all financial details independently before authorizing any transactions.",
-        "Submit an incident report if you suffered financial or credential loss.",
+        "Copy and paste the suspicious text message, URL, or phone number into the Text / URL Checker for ML & threat-intelligence analysis.",
+        "Never scan QR codes or install APK files shown in unverified screenshots.",
     ]
-
-    embedding_vec = generate_embedding(f"Screenshot evidence: {original_name}")
 
     result = AnalysisResult(
         analysis_type="screenshot",
         input_text=f"Uploaded screenshot: {saved_path}",
         input_target=saved_path,
-        risk_score=score,
-        risk_verdict=verdict,
-        primary_category="upi_fraud",
-        confidence=0.88,
-        model_version="vision-evaluator:1.0",
+        risk_score=0.0,
+        risk_verdict="INCONCLUSIVE",
+        primary_category="other",
+        confidence=0.0,
+        model_version="vision-ocr-gate:1.0",
         explainability_factors=[f.model_dump() for f in factors],
         recommended_actions=actions,
-        embedding_vector=embedding_vec,
+        embedding_vector=None,
     )
     db.add(result)
     await db.commit()
@@ -474,9 +554,12 @@ async def analyze_screenshot_upload(db: AsyncSession, file: UploadFile) -> Analy
         analysis_type=result.analysis_type,
         input_target=result.input_target,
         risk_score=result.risk_score,
-        risk_verdict=result.risk_verdict,
+        risk_verdict="INCONCLUSIVE",
+        classification_label="Inconclusive (OCR Unavailable)" if not tesseract_bin else "Inconclusive (No Text Detected)",
         primary_category=result.primary_category,
-        confidence=result.confidence,
+        confidence=0.0,
+        evidence_completeness="OCR_UNAVAILABLE" if not tesseract_bin else "NO_TEXT_EXTRACTED",
+        evidence_sources=["Image File Magic-Byte Validator"],
         model_version=result.model_version,
         explainability_factors=factors,
         recommended_actions=actions,

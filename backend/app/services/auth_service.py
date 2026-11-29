@@ -268,6 +268,12 @@ async def update_user_preferences(
         prefs.preferred_region = payload.preferred_region
     if payload.subscribed_categories is not None:
         prefs.subscribed_categories = payload.subscribed_categories
+    if payload.min_severity is not None:
+        prefs.min_severity = payload.min_severity
+    if payload.quiet_hours_start is not None:
+        prefs.quiet_hours_start = payload.quiet_hours_start
+    if payload.quiet_hours_end is not None:
+        prefs.quiet_hours_end = payload.quiet_hours_end
     if payload.dark_mode is not None:
         prefs.dark_mode = payload.dark_mode
 

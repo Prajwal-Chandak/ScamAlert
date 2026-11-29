@@ -34,6 +34,10 @@ class AppColors {
   static const Color textDarkMuted = Color(0xFF64748B);
 
   // Compatibility Aliases for Cyber Dashboard UI
+  static const Color midnightNavy = Color(0xFF0B1220);
+  static const Color intelligenceTeal = Color(0xFF14B8A6);
+  static const Color brandBlue = Color(0xFF2563EB);
+  static const Color softWhite = Color(0xFFF8FAFC);
   static const Color darkBackground = darkBg;
   static const Color lightBackground = lightBg;
   static const Color darkTextPrimary = textLight;

@@ -45,15 +45,33 @@ jobs:
           flutter clean
           flutter pub get
 
-      - name: Build Android Release APK
+      - name: Run Flutter Static Analysis & Tests
         run: |
           cd mobile
-          flutter build apk --release --android-skip-build-dependency-validation
+          flutter analyze --no-fatal-infos
+          if [ -d "test" ]; then flutter test; fi
+
+      - name: Build Android Release APK
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
+        run: |
+          cd mobile
+          if [ -n "$API_BASE_URL" ]; then
+            flutter build apk --release --android-skip-build-dependency-validation --dart-define=API_BASE_URL="$API_BASE_URL"
+          else
+            flutter build apk --release --android-skip-build-dependency-validation
+          fi
 
       - name: Build Android Debug APK
+        env:
+          API_BASE_URL: ${{ secrets.API_BASE_URL }}
         run: |
           cd mobile
-          flutter build apk --debug --android-skip-build-dependency-validation
+          if [ -n "$API_BASE_URL" ]; then
+            flutter build apk --debug --android-skip-build-dependency-validation --dart-define=API_BASE_URL="$API_BASE_URL"
+          else
+            flutter build apk --debug --android-skip-build-dependency-validation
+          fi
 
       - name: Upload Release APK Artifact
         uses: actions/upload-artifact@v4

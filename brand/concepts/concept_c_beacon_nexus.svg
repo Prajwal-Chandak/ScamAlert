@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128" fill="none">
+  <!-- Concept C: Interlocked 'S' Hexagonal Circuit Beacon -->
+  <polygon points="64,12 108,38 108,90 64,116 20,90 20,38" fill="#0B1220" stroke="#2563EB" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M78 44 H54 C46 44 42 49 42 54 C42 60 47 63 54 63 H74 C81 63 86 67 86 73 C86 79 81 84 74 84 H48" stroke="#14B8A6" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="78" cy="44" r="4" fill="#F8FAFC"/>
+  <circle cx="48" cy="84" r="4" fill="#10B981"/>
+</svg>

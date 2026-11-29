@@ -8,9 +8,12 @@ import {
   Layers,
   AlertTriangle,
   RefreshCw,
+  BellRing,
+  Activity,
 } from 'lucide-react';
 import { useToast } from '../context/ToastContext';
-import { adminService, campaignService } from '../services/api';
+import { adminService, alertService, campaignService } from '../services/api';
+import { Alert } from '../types';
 
 interface QueueItem {
   id: string;
@@ -84,54 +87,53 @@ const DEFAULT_QUEUE: QueueItem[] = [
 export const ModeratorDashboardPage: React.FC = () => {
   const { success, warning, error, info } = useToast();
 
-  const [activeTab, setActiveTab] = useState<'reports' | 'associations'>('reports');
-  const [queue, setQueue] = useState<QueueItem[]>(DEFAULT_QUEUE);
-  const [selectedItem, setSelectedItem] = useState<QueueItem | null>(DEFAULT_QUEUE[0]);
+  const [activeTab, setActiveTab] = useState<'reports' | 'associations' | 'alerts'>('reports');
+  const [queue, setQueue] = useState<QueueItem[]>([]);
+  const [selectedItem, setSelectedItem] = useState<QueueItem | null>(null);
   const [proposedList, setProposedList] = useState<ProposedAssociation[]>([]);
+  const [managedAlerts, setManagedAlerts] = useState<Alert[]>([]);
+  const [surgeReport, setSurgeReport] = useState<any>(null);
+  const [deliveryStats, setDeliveryStats] = useState<any>(null);
   const [isProcessing, setIsProcessing] = useState<boolean>(false);
 
-  // Load live submitted reports and proposed correlations from backend
-  useEffect(() => {
-    let isMounted = true;
-    const fetchTriageData = async () => {
-      try {
-        const [repRes, assocRes] = await Promise.allSettled([
-          adminService.getAdminReports({ status: 'submitted' }),
-          campaignService.getProposedAssociations(),
-        ]);
+  const loadTriageData = async () => {
+    try {
+      const [repRes, assocRes, alertsRes, surgeRes, statsRes] = await Promise.allSettled([
+        adminService.getAdminReports({ status: 'submitted' }),
+        campaignService.getProposedAssociations(),
+        alertService.getManagementAlerts(),
+        alertService.getSurges(),
+        alertService.getDeliveryStats(),
+      ]);
 
-        if (isMounted) {
-          if (repRes.status === 'fulfilled' && repRes.value.items && repRes.value.items.length > 0) {
-            const mapped: QueueItem[] = repRes.value.items.map((r: any) => ({
-              id: r.id,
-              title: r.title,
-              category: r.scam_type,
-              reporter: r.is_anonymous ? 'Anonymous Citizen' : `Citizen #${r.reporter_id?.substring(0, 4) || 'Contrib'}`,
-              riskScore: 90,
-              confidence: 0.92,
-              date: new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-              loss: r.financial_loss > 0 ? `₹${Number(r.financial_loss).toLocaleString()}` : '₹0 (Averted)',
-              indicators: (r.extracted_indicators || []).map((i: any) => i.raw_value || i.normalized_value),
-              description: r.description,
-              status: r.status,
-            }));
-            setQueue(mapped);
-            setSelectedItem(mapped[0]);
-          }
-
-          if (assocRes.status === 'fulfilled' && assocRes.value) {
-            setProposedList(assocRes.value);
-          }
-        }
-      } catch (err) {
-        console.warn('Moderator triage loading baseline demo dataset', err);
+      if (repRes.status === 'fulfilled' && repRes.value.items) {
+        const mapped: QueueItem[] = repRes.value.items.map((r: any) => ({
+          id: r.id,
+          title: r.title,
+          category: r.scam_type,
+          reporter: r.is_anonymous ? 'Anonymous Citizen' : `Citizen #${r.reporter_id?.substring(0, 4) || 'Contrib'}`,
+          riskScore: Math.round(r.composite_risk_score || 85),
+          confidence: r.confidence_score || 0.9,
+          date: new Date(r.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+          loss: r.financial_loss > 0 ? `₹${Number(r.financial_loss).toLocaleString()}` : '₹0 (Averted)',
+          indicators: (r.indicators || r.extracted_indicators || []).map((i: any) => i.masked_value || i.raw_value),
+          description: r.description,
+          status: r.status,
+        }));
+        setQueue(mapped);
+        setSelectedItem(mapped[0] || null);
       }
-    };
+      if (assocRes.status === 'fulfilled' && assocRes.value) setProposedList(assocRes.value);
+      if (alertsRes.status === 'fulfilled' && alertsRes.value?.items) setManagedAlerts(alertsRes.value.items);
+      if (surgeRes.status === 'fulfilled') setSurgeReport(surgeRes.value);
+      if (statsRes.status === 'fulfilled') setDeliveryStats(statsRes.value);
+    } catch (err) {
+      console.warn('Moderator triage fetch issue:', err);
+    }
+  };
 
-    fetchTriageData();
-    return () => {
-      isMounted = false;
-    };
+  useEffect(() => {
+    loadTriageData();
   }, []);
 
   const handleModerate = async (id: string, action: 'verify' | 'reject' | 'escalate') => {
@@ -248,6 +250,17 @@ export const ModeratorDashboardPage: React.FC = () => {
             <GitMerge className="w-3.5 h-3.5" />
             <span>CORRELATIONS ({proposedList.length})</span>
           </button>
+          <button
+            onClick={() => setActiveTab('alerts')}
+            className={`px-3 py-1.5 rounded-lg font-bold transition-all flex items-center space-x-1.5 ${
+              activeTab === 'alerts'
+                ? 'bg-[#14B8A6] text-slate-950 shadow-sm'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <BellRing className="w-3.5 h-3.5" />
+            <span>ALERTS & SURGES ({managedAlerts.length})</span>
+          </button>
         </div>
       </div>
 
@@ -258,7 +271,20 @@ export const ModeratorDashboardPage: React.FC = () => {
           <div className="lg:col-span-5 space-y-3">
             <div className="flex items-center justify-between text-xs font-mono text-slate-400 pb-1">
               <span>INCOMING CITIZEN SUBMISSIONS</span>
-              <span>SORT: BY RISK SCORE</span>
+              {queue.length === 0 ? (
+                <button
+                  onClick={() => {
+                    setQueue(DEFAULT_QUEUE);
+                    setSelectedItem(DEFAULT_QUEUE[0]);
+                    info('Demo Triage Sample Loaded', 'Loaded synthetic queue for presentation review.');
+                  }}
+                  className="text-amber-400 underline"
+                >
+                  Load Demo Triage Sample
+                </button>
+              ) : (
+                <span>SORT: BY RISK SCORE</span>
+              )}
             </div>
 
             <div className="space-y-3 max-h-[700px] overflow-y-auto pr-1">
@@ -461,6 +487,133 @@ export const ModeratorDashboardPage: React.FC = () => {
               ))}
             </div>
           )}
+        </div>
+      )}
+
+      {activeTab === 'alerts' && (
+        <div className="space-y-6">
+          {/* Real Delivery Stats & Surge Trigger Controls */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <span className="text-[10px] font-mono uppercase text-slate-400">Published Alerts</span>
+              <p className="text-2xl font-extrabold text-[#14B8A6] mt-1">{deliveryStats?.published_alerts ?? 0}</p>
+            </div>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <span className="text-[10px] font-mono uppercase text-slate-400">Pending Review</span>
+              <p className="text-2xl font-extrabold text-amber-400 mt-1">{deliveryStats?.pending_verification_alerts ?? 0}</p>
+            </div>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <span className="text-[10px] font-mono uppercase text-slate-400">In-App Dispatches</span>
+              <p className="text-2xl font-extrabold text-sky-400 mt-1">{deliveryStats?.in_app_notifications_created ?? 0}</p>
+            </div>
+            <div className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900">
+              <span className="text-[10px] font-mono uppercase text-slate-400">Active FCM Devices</span>
+              <p className="text-2xl font-extrabold text-slate-900 dark:text-white mt-1">{deliveryStats?.active_registered_devices ?? 0}</p>
+            </div>
+          </div>
+
+          {/* Surge Detection Panel */}
+          <div className="p-5 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-4">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <div className="flex items-center space-x-2">
+                <Activity className="w-4 h-4 text-[#14B8A6]" />
+                <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                  Early Warning Velocity & Surge Monitor ({surgeReport?.window_hours || 24}h Window)
+                </h3>
+              </div>
+              <button
+                onClick={async () => {
+                  setIsProcessing(true);
+                  try {
+                    const res = await alertService.proposeSurgeAlerts();
+                    success('Surge Scan Complete', `Created ${res.candidates_created || 0} pending alert candidates.`);
+                    await loadTriageData();
+                  } catch (e: any) {
+                    error('Scan Failed', e?.response?.data?.detail || 'Requires moderator authorization.');
+                  } finally {
+                    setIsProcessing(false);
+                  }
+                }}
+                disabled={isProcessing}
+                className="px-4 py-2 rounded-xl bg-[#2563EB] hover:bg-blue-500 text-white text-xs font-bold flex items-center space-x-1.5"
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isProcessing ? 'animate-spin' : ''}`} />
+                <span>Run Surge Scan & Propose Alerts</span>
+              </button>
+            </div>
+
+            {surgeReport?.category_surges?.length > 0 ? (
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                {surgeReport.category_surges.map((s: any, idx: number) => (
+                  <div key={idx} className="p-3.5 rounded-xl border border-amber-500/30 bg-amber-500/5 text-xs space-y-1">
+                    <div className="flex items-center justify-between">
+                      <span className="font-bold uppercase text-amber-400">{s.category.replace('_', ' ')}</span>
+                      <span className="font-mono font-bold text-rose-400">{s.velocity_ratio}x baseline</span>
+                    </div>
+                    <p className="text-slate-400">{s.report_count} reports • {s.unique_reporters} unique reporters</p>
+                    <p className="text-[10px] font-mono text-slate-500">{s.classification}</p>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="text-xs text-slate-500">
+                No abnormal velocity spikes detected above configured baseline thresholds ({surgeReport?.total_reports_in_window ?? 0} reports analyzed).
+              </p>
+            )}
+          </div>
+
+          {/* Alert Lifecycle Management Table */}
+          <div className="space-y-3">
+            <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
+              Alert Lifecycle Queue (Approve, Publish, Withdraw)
+            </h3>
+            {managedAlerts.length === 0 ? (
+              <div className="p-8 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 text-center text-xs text-slate-500">
+                No alerts recorded in database yet.
+              </div>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {managedAlerts.map((a) => (
+                  <div key={a.id} className="p-4 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 space-y-3">
+                    <div className="flex items-center justify-between text-[10px] font-mono">
+                      <span className="px-2 py-0.5 rounded bg-sky-500/10 text-sky-400 uppercase font-bold">
+                        {a.lifecycle_status || 'published'}
+                      </span>
+                      <span className="text-slate-400">{a.target_region} • {a.category}</span>
+                    </div>
+                    <h4 className="text-sm font-bold text-slate-900 dark:text-white">{a.title}</h4>
+                    <p className="text-xs text-slate-500 dark:text-slate-400 line-clamp-2">{a.message}</p>
+                    <div className="flex flex-wrap gap-2 pt-2 border-t border-slate-200 dark:border-slate-800">
+                      {a.lifecycle_status !== 'published' && (
+                        <button
+                          onClick={async () => {
+                            await alertService.transitionAlertLifecycle(a.id, { target_status: 'published', notes: 'Approved & broadcast by moderator' });
+                            success('Alert Published', `${a.title} is now live across Web SSE & FCM.`);
+                            await loadTriageData();
+                          }}
+                          className="px-3 py-1.5 rounded-lg bg-[#14B8A6] text-slate-950 text-xs font-bold"
+                        >
+                          Approve & Publish
+                        </button>
+                      )}
+                      {a.lifecycle_status === 'published' && (
+                        <button
+                          onClick={async () => {
+                            await alertService.transitionAlertLifecycle(a.id, { target_status: 'withdrawn', notes: 'Withdrawn by moderator' });
+                            info('Alert Withdrawn', `${a.title} removed from active broadcast.`);
+                            await loadTriageData();
+                          }}
+                          className="px-3 py-1.5 rounded-lg border border-rose-500/40 text-rose-400 text-xs font-bold hover:bg-rose-500/10"
+                        >
+                          Withdraw
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
       )}
     </div>

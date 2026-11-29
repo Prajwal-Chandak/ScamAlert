@@ -4,6 +4,7 @@ import '../../../core/constants/app_colors.dart';
 import '../../state/auth_provider.dart';
 import '../../state/alerts_provider.dart';
 import '../../state/reports_provider.dart';
+import '../../widgets/brand_logo.dart';
 import '../../widgets/risk_gauge_card.dart';
 import '../../widgets/telemetry_wave_widget.dart';
 import '../../widgets/threat_card.dart';
@@ -33,27 +34,7 @@ class HomeScreen extends StatelessWidget {
         titleSpacing: 20,
         title: Row(
           children: [
-            Container(
-              width: 38,
-              height: 38,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                gradient: const LinearGradient(
-                  colors: [AppColors.cyberGreen, AppColors.electricBlue],
-                ),
-                boxShadow: [
-                  BoxShadow(
-                    color: AppColors.cyberGreen.withOpacity(0.3),
-                    blurRadius: 10,
-                  ),
-                ],
-              ),
-              child: const Icon(
-                Icons.shield_rounded,
-                size: 20,
-                color: Color(0xFF070B14),
-              ),
-            ),
+            const BrandLogo(size: 38, showWordmark: false),
             const SizedBox(width: 12),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,

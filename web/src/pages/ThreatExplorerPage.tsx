@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   Search,
   Filter,
@@ -9,6 +9,7 @@ import {
   Copy,
   ShieldAlert,
   Check,
+  Sparkles,
 } from 'lucide-react';
 import {
   BarChart,
@@ -20,15 +21,63 @@ import {
   Cell,
 } from 'recharts';
 import { SAMPLE_INDICATORS, SAMPLE_ML_METRICS } from '../services/demoData';
+import { reportService, telemetryService } from '../services/api';
 import { useToast } from '../context/ToastContext';
 
+const CHART_COLORS = ['#2563EB', '#14B8A6', '#10B981', '#F59E0B', '#EF4444', '#A855F7', '#64748B'];
+
 export const ThreatExplorerPage: React.FC = () => {
-  const { success } = useToast();
+  const { success, info } = useToast();
   const [searchTerm, setSearchTerm] = useState('');
   const [filterType, setFilterType] = useState('all');
   const [copiedId, setCopiedId] = useState<string | null>(null);
+  const [isDemoMode, setIsDemoMode] = useState(false);
+  const [liveIndicators, setLiveIndicators] = useState<Array<{
+    id: string;
+    indicator_type: string;
+    masked_value: string;
+    threat_score: number;
+    occurrences_count: number;
+  }>>([]);
+  const [liveCategories, setLiveCategories] = useState<Array<{ name: string; count: number; color: string }>>([]);
 
-  const filteredIndicators = SAMPLE_INDICATORS.filter((ind) => {
+  useEffect(() => {
+    let mounted = true;
+    Promise.allSettled([
+      reportService.getReports({ size: 50 }),
+      telemetryService.getPublicTelemetry(),
+    ]).then(([repRes, telRes]) => {
+      if (!mounted) return;
+      if (repRes.status === 'fulfilled' && repRes.value?.items) {
+        const indMap = new Map<string, any>();
+        for (const rep of repRes.value.items) {
+          for (const ind of rep.indicators || []) {
+            if (!indMap.has(ind.masked_value)) {
+              indMap.set(ind.masked_value, { ...ind });
+            }
+          }
+        }
+        setLiveIndicators(Array.from(indMap.values()));
+      }
+      if (telRes.status === 'fulfilled' && telRes.value?.category_counts) {
+        setLiveCategories(
+          telRes.value.category_counts.map((c, idx) => ({
+            name: c.name.replace(/_/g, ' '),
+            count: c.count,
+            color: CHART_COLORS[idx % CHART_COLORS.length],
+          }))
+        );
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const activeIndicators = isDemoMode ? SAMPLE_INDICATORS : liveIndicators;
+  const activeChartData = isDemoMode ? SAMPLE_ML_METRICS.category_distribution : liveCategories;
+
+  const filteredIndicators = activeIndicators.filter((ind) => {
     const matchesSearch =
       ind.masked_value.toLowerCase().includes(searchTerm.toLowerCase()) ||
       ind.indicator_type.toLowerCase().includes(searchTerm.toLowerCase());
@@ -75,12 +124,27 @@ export const ThreatExplorerPage: React.FC = () => {
           </p>
         </div>
 
-        <div className="flex items-center space-x-2 text-xs font-mono">
+        <div className="flex flex-wrap items-center gap-2 text-xs font-mono">
+          <button
+            onClick={() => {
+              const next = !isDemoMode;
+              setIsDemoMode(next);
+              info(next ? 'Demo IOC Sample Active' : 'Live Database IOCs Active', next ? 'Showing synthetic sample indicators.' : 'Showing genuine database indicators.');
+            }}
+            className={`px-3 py-1.5 rounded-lg border font-bold flex items-center space-x-1.5 transition-all ${
+              isDemoMode
+                ? 'border-amber-500/60 bg-amber-500/10 text-amber-400'
+                : 'border-slate-300 dark:border-slate-700 text-slate-500 hover:border-slate-500'
+            }`}
+          >
+            <Sparkles className="w-3.5 h-3.5 text-amber-400" />
+            <span>{isDemoMode ? 'DEMO DATA: ON' : 'DEMO DATA: OFF'}</span>
+          </button>
           <span className="px-3 py-1.5 rounded-lg bg-teal-500/10 text-teal-400 border border-teal-500/20 font-bold">
-            FEED: LIVE STREAM
+            {isDemoMode ? 'SAMPLE DATASET' : 'LIVE REPOSITORY'}
           </span>
           <span className="px-3 py-1.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-slate-400 border border-slate-200 dark:border-slate-700">
-            3,412 ACTIVE IOCs
+            {activeIndicators.length} ACTIVE IOCs
           </span>
         </div>
       </div>
@@ -92,51 +156,65 @@ export const ThreatExplorerPage: React.FC = () => {
             Threat Volume Distribution by Modus Operandi
           </h3>
           <div className="h-48 w-full">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={SAMPLE_ML_METRICS.category_distribution} layout="vertical">
-                <XAxis type="number" stroke="#64748b" fontSize={11} />
-                <YAxis dataKey="name" type="category" stroke="#94a3b8" fontSize={11} width={130} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: '#0f172a',
-                    borderColor: '#1e293b',
-                    borderRadius: '8px',
-                    color: '#fff',
-                    fontSize: '12px',
-                  }}
-                />
-                <Bar dataKey="count" radius={[0, 6, 6, 0]}>
-                  {SAMPLE_ML_METRICS.category_distribution.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={entry.color} />
-                  ))}
-                </Bar>
-              </BarChart>
-            </ResponsiveContainer>
+            {activeChartData.length === 0 ? (
+              <div className="h-full flex items-center justify-center text-xs text-slate-500">
+                No incident distribution data recorded in production database yet.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height="100%">
+                <BarChart data={activeChartData} layout="vertical">
+                  <XAxis type="number" stroke="#64748b" fontSize={11} />
+                  <YAxis dataKey="name" type="category" stroke="#94a3b8" fontSize={11} width={130} />
+                  <Tooltip
+                    contentStyle={{
+                      backgroundColor: '#0f172a',
+                      borderColor: '#1e293b',
+                      borderRadius: '8px',
+                      color: '#fff',
+                      fontSize: '12px',
+                    }}
+                  />
+                  <Bar dataKey="count" radius={[0, 6, 6, 0]}>
+                    {activeChartData.map((entry, index) => (
+                      <Cell key={`cell-${index}`} fill={entry.color} />
+                    ))}
+                  </Bar>
+                </BarChart>
+              </ResponsiveContainer>
+            )}
           </div>
         </div>
 
         <div className="p-6 rounded-2xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-md flex flex-col justify-between">
           <div className="space-y-4">
             <h3 className="text-xs font-mono font-bold uppercase tracking-wider text-slate-400">
-              Sinkhole & Takedown Status
+              Indicator Breakdown
             </h3>
             <div className="space-y-3 text-xs">
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500">Domains Blocked</span>
-                <span className="font-mono font-bold text-sky-400">1,248</span>
+                <span className="text-slate-500">Domains & URLs</span>
+                <span className="font-mono font-bold text-sky-400">
+                  {activeIndicators.filter((i) => i.indicator_type === 'domain' || i.indicator_type === 'url').length}
+                </span>
               </div>
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500">UPI VPAs Frozen</span>
-                <span className="font-mono font-bold text-teal-400">894</span>
+                <span className="text-slate-500">UPI VPAs</span>
+                <span className="font-mono font-bold text-teal-400">
+                  {activeIndicators.filter((i) => i.indicator_type === 'upi_id').length}
+                </span>
               </div>
               <div className="flex items-center justify-between p-3 rounded-xl bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800">
-                <span className="text-slate-500">Mule Numbers Flagged</span>
-                <span className="font-mono font-bold text-amber-400">1,620</span>
+                <span className="text-slate-500">Phone Numbers</span>
+                <span className="font-mono font-bold text-amber-400">
+                  {activeIndicators.filter((i) => i.indicator_type === 'phone').length}
+                </span>
               </div>
             </div>
           </div>
           <p className="text-[11px] text-slate-400 pt-4 border-t border-slate-200 dark:border-slate-800 leading-relaxed">
-            Data automatically synced with Telecom Cyber Fraud Takedown and Indian Cyber Crime Coordination Centre (I4C).
+            {isDemoMode
+              ? 'Demo sample indicators displayed for evaluation.'
+              : 'Live scrubbed indicators extracted from submitted community reports.'}
           </p>
         </div>
       </div>

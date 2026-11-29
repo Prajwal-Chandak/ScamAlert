@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import {
   ShieldAlert,
@@ -9,6 +9,7 @@ import {
   Sun,
   Moon,
   Bell,
+  BellRing,
   User as UserIcon,
   LogOut,
   ShieldCheck,
@@ -17,6 +18,9 @@ import {
 } from 'lucide-react';
 import { useTheme } from '../../context/ThemeContext';
 import { useAuth } from '../../context/AuthContext';
+import { BrandLogo } from '../common/BrandLogo';
+import { alertService } from '../../services/api';
+import { Alert } from '../../types';
 
 export const Navbar: React.FC = () => {
   const { theme, toggleTheme } = useTheme();
@@ -24,21 +28,48 @@ export const Navbar: React.FC = () => {
   const location = useLocation();
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isAlertsOpen, setIsAlertsOpen] = useState(false);
+  const [liveAlerts, setLiveAlerts] = useState<Alert[]>([]);
+
+  const loadNavbarAlerts = useCallback(async () => {
+    try {
+      const res = await alertService.getAlerts({ size: 4 });
+      setLiveAlerts(res.items || []);
+    } catch {
+      setLiveAlerts([]);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadNavbarAlerts();
+    let es: EventSource | null = null;
+    try {
+      es = new EventSource(alertService.getStreamUrl());
+      es.addEventListener('alert_published', () => loadNavbarAlerts());
+      es.addEventListener('alert_withdrawn', () => loadNavbarAlerts());
+    } catch {
+      // fallback silently
+    }
+    return () => {
+      if (es) es.close();
+    };
+  }, [loadNavbarAlerts]);
 
   const isActive = (path: string) => location.pathname === path;
 
   return (
-    <header className="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-950/80 backdrop-blur-md transition-colors">
+    <header className="sticky top-0 z-40 w-full border-b border-slate-200 dark:border-slate-800/80 bg-white/85 dark:bg-[#0B1220]/90 backdrop-blur-md transition-colors">
       {/* Top Threat Telemetry Micro-Bar */}
-      <div className="bg-slate-100 dark:bg-slate-900/90 px-4 py-1 border-b border-slate-200 dark:border-slate-800/50 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400">
+      <div className="bg-slate-100 dark:bg-slate-900/95 px-4 py-1 border-b border-slate-200 dark:border-slate-800/50 flex items-center justify-between text-[11px] font-mono text-slate-600 dark:text-slate-400">
         <div className="flex items-center space-x-3 overflow-hidden">
-          <span className="flex items-center text-teal-600 dark:text-teal-400 font-bold shrink-0">
-            <span className="w-2 h-2 rounded-full bg-teal-500 animate-pulse mr-1.5"></span>
+          <span className="flex items-center text-teal-600 dark:text-[#14B8A6] font-bold shrink-0">
+            <span className="w-2 h-2 rounded-full bg-[#14B8A6] animate-pulse mr-1.5"></span>
             DEFENSE NODE ACTIVE
           </span>
           <span className="hidden md:inline text-slate-400">|</span>
           <span className="truncate text-slate-500 dark:text-slate-400">
-            ALERT: Electricity Bill & Digital Arrest phishing campaigns elevated across Tier-1 regions.
+            {liveAlerts.length > 0
+              ? `LIVE ADVISORY: ${liveAlerts[0].title}`
+              : 'One report. Shared intelligence. A safer digital community.'}
           </span>
         </div>
         <div className="flex items-center space-x-3 shrink-0 pl-2">
@@ -46,32 +77,15 @@ export const Navbar: React.FC = () => {
             HELPLINE: 1930
           </span>
           <span className="hidden sm:inline text-slate-400">|</span>
-          <span className="hidden sm:inline text-slate-500">I4C / CERT-In Aligned</span>
+          <span className="hidden sm:inline text-slate-500">I4C / cybercrime.gov.in</span>
         </div>
       </div>
 
       {/* Main Navigation Bar */}
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between">
         {/* Brand Logo */}
-        <Link to="/" className="flex items-center space-x-3 group">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-tr from-sky-600 to-teal-400 p-0.5 shadow-glow-blue flex items-center justify-center">
-            <div className="w-full h-full bg-slate-950 rounded-[10px] flex items-center justify-center group-hover:bg-transparent transition-colors">
-              <ShieldAlert className="w-5 h-5 text-sky-400 group-hover:text-white transition-colors" />
-            </div>
-          </div>
-          <div>
-            <div className="flex items-center space-x-1.5">
-              <span className="text-lg font-extrabold tracking-tight text-slate-900 dark:text-white">
-                Scam<span className="text-sky-500">Alert</span>
-              </span>
-              <span className="text-[10px] uppercase font-bold tracking-widest px-1.5 py-0.5 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">
-                PRO
-              </span>
-            </div>
-            <p className="text-[10px] text-slate-400 tracking-wider uppercase font-semibold">
-              Cyber Fraud Defense
-            </p>
-          </div>
+        <Link to="/" className="flex items-center group">
+          <BrandLogo size="md" subtitle="Fraud Intelligence" />
         </Link>
 
         {/* Primary Navigation Links */}
@@ -122,6 +136,18 @@ export const Navbar: React.FC = () => {
           >
             <Network className="w-4 h-4" />
             <span>Campaign Graph</span>
+          </Link>
+
+          <Link
+            to="/alerts"
+            className={`px-3 py-2 rounded-lg text-xs font-semibold tracking-wide transition-colors flex items-center space-x-1.5 ${
+              isActive('/alerts')
+                ? 'bg-teal-500/10 text-teal-600 dark:text-[#14B8A6]'
+                : 'text-slate-600 dark:text-slate-300 hover:text-teal-500 dark:hover:text-white'
+            }`}
+          >
+            <BellRing className="w-4 h-4" />
+            <span>Alerts</span>
           </Link>
 
           {isAuthenticated && (
@@ -217,25 +243,36 @@ export const Navbar: React.FC = () => {
               <div className="absolute right-0 mt-2 w-80 rounded-xl border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 shadow-xl p-3 z-50">
                 <div className="flex items-center justify-between pb-2 border-b border-slate-200 dark:border-slate-800">
                   <span className="text-xs font-bold uppercase tracking-wider text-slate-400">
-                    Active Bulletins (2)
+                    Verified Advisories ({liveAlerts.length})
                   </span>
                   <Link
-                    to="/threats"
+                    to="/alerts"
                     onClick={() => setIsAlertsOpen(false)}
-                    className="text-[11px] text-sky-400 hover:underline"
+                    className="text-[11px] text-[#14B8A6] font-semibold hover:underline"
                   >
-                    View All
+                    Alert Center
                   </Link>
                 </div>
                 <div className="mt-2 space-y-2 text-xs">
-                  <div className="p-2 rounded bg-rose-500/10 border border-rose-500/20 text-rose-300">
-                    <p className="font-semibold text-rose-200">BijliVani Phishing APK</p>
-                    <p className="text-[11px] text-slate-300 mt-0.5">340+ reports in 24 hours</p>
-                  </div>
-                  <div className="p-2 rounded bg-amber-500/10 border border-amber-500/20 text-amber-300">
-                    <p className="font-semibold text-amber-200">WhatsApp CBI Video Summons</p>
-                    <p className="text-[11px] text-slate-300 mt-0.5">Fake arrest warrants reported</p>
-                  </div>
+                  {liveAlerts.length === 0 ? (
+                    <div className="p-3 rounded-lg bg-slate-50 dark:bg-slate-950 text-slate-500 text-center text-[11px]">
+                      No active published bulletins right now.
+                    </div>
+                  ) : (
+                    liveAlerts.map((a) => (
+                      <Link
+                        key={a.id}
+                        to="/alerts"
+                        onClick={() => setIsAlertsOpen(false)}
+                        className="block p-2 rounded-lg bg-slate-50 dark:bg-slate-950 border border-slate-200 dark:border-slate-800 hover:border-[#14B8A6]/40 transition-colors"
+                      >
+                        <p className="font-semibold text-slate-900 dark:text-white line-clamp-1">{a.title}</p>
+                        <p className="text-[11px] text-slate-500 dark:text-slate-400 mt-0.5 line-clamp-1">
+                          {a.target_region} • {(a.severity || a.alert_level).replace(/_/g, ' ')}
+                        </p>
+                      </Link>
+                    ))
+                  )}
                 </div>
               </div>
             )}

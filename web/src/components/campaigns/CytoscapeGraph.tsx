@@ -47,6 +47,7 @@ export const CytoscapeGraph: React.FC<CytoscapeGraphProps> = ({ campaignId, isDe
   const cyRef = useRef<Core | null>(null);
   const [selectedNode, setSelectedNode] = useState<NodeDetail | null>(null);
   const [filterType, setFilterType] = useState<string>('all');
+  const [searchQuery, setSearchQuery] = useState<string>('');
   const [isSinkholed, setIsSinkholed] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [dataSource, setDataSource] = useState<'LIVE' | 'SAMPLE' | 'EMPTY'>(isDemoMode ? 'SAMPLE' : 'LIVE');
@@ -263,6 +264,24 @@ export const CytoscapeGraph: React.FC<CytoscapeGraphProps> = ({ campaignId, isDe
     loadRealGraphData();
   }, [campaignId, isDemoMode]);
 
+  const applySearch = (q: string) => {
+    setSearchQuery(q);
+    if (!cyRef.current) return;
+    const cy = cyRef.current;
+    const needle = q.trim().toLowerCase();
+    if (!needle) {
+      cy.elements().style('opacity', 1);
+      return;
+    }
+    cy.elements().style('opacity', 0.2);
+    const matches = cy.nodes().filter((n) => (n.data('label') || '').toLowerCase().includes(needle));
+    matches.style('opacity', 1);
+    matches.neighborhood().style('opacity', 1);
+    if (matches.length > 0) {
+      cy.fit(matches.neighborhood().union(matches), 50);
+    }
+  };
+
   const applyFilter = (type: string) => {
     setFilterType(type);
     if (!cyRef.current) return;
@@ -327,6 +346,13 @@ export const CytoscapeGraph: React.FC<CytoscapeGraphProps> = ({ campaignId, isDe
             {btn.label}
           </button>
         ))}
+        <input
+          type="text"
+          value={searchQuery}
+          onChange={(e) => applySearch(e.target.value)}
+          placeholder="Search node..."
+          className="ml-1 px-2.5 py-1 rounded-lg bg-slate-950 border border-slate-700 text-slate-200 placeholder-slate-500 text-[11px] w-32 focus:outline-none focus:border-sky-500"
+        />
       </div>
 
       {/* Live / Demo Data Badge */}

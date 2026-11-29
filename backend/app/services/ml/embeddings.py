@@ -20,12 +20,18 @@ _model_error: Optional[str] = None
 
 
 def _get_sentence_transformer():
-    """Load SentenceTransformer model singleton or capture explicit initialization error."""
+    """Load SentenceTransformer model singleton or capture explicit initialization error.
+    
+    Uses local_files_only=True first when cached so startup avoids remote Hub latency.
+    """
     global _model_instance, _model_error
     if _model_instance is None and _model_error is None:
         try:
             from sentence_transformers import SentenceTransformer
-            _model_instance = SentenceTransformer(MODEL_NAME)
+            try:
+                _model_instance = SentenceTransformer(MODEL_NAME, local_files_only=True)
+            except Exception:
+                _model_instance = SentenceTransformer(MODEL_NAME)
             _model_error = None
         except Exception as e:
             _model_error = f"SentenceTransformer initialization failed: {str(e)}"

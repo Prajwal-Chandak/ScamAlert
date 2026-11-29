@@ -60,7 +60,20 @@ class Settings(BaseSettings):
     # External Threat Intelligence APIs
     VIRUSTOTAL_API_KEY: str = ""
     GOOGLE_SAFE_BROWSING_API_KEY: str = ""
+    URLHAUS_AUTH_KEY: str = ""
     FIREBASE_CREDENTIALS_PATH: str = ""
+
+    # Configurable Risk Scoring Weights (Phase A.8)
+    RISK_WEIGHT_ML: float = 1.0
+    RISK_WEIGHT_EXTERNAL_INTEL: float = 1.0
+    RISK_WEIGHT_COMMUNITY_HISTORY: float = 1.0
+    RISK_WEIGHT_HEURISTICS: float = 1.0
+
+    # Early Warning Surge Detection Thresholds (Phase B.11)
+    SURGE_WINDOW_HOURS: int = 24
+    SURGE_MIN_REPORTS: int = 3
+    SURGE_MIN_UNIQUE_REPORTERS: int = 2
+    ALERT_COOLDOWN_MINUTES: int = 60
 
     # Machine Learning Pipeline Settings
     SENTENCE_TRANSFORMER_MODEL: str = "all-MiniLM-L6-v2"

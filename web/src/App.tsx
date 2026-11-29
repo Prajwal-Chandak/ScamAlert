@@ -10,6 +10,7 @@ import { CheckerPage } from './pages/CheckerPage';
 import { ReportPage } from './pages/ReportPage';
 import { ThreatExplorerPage } from './pages/ThreatExplorerPage';
 import { CampaignExplorerPage } from './pages/CampaignExplorerPage';
+import { AlertsPage } from './pages/AlertsPage';
 import { UserDashboardPage } from './pages/UserDashboardPage';
 import { ModeratorDashboardPage } from './pages/ModeratorDashboardPage';
 import { AdminDashboardPage } from './pages/AdminDashboardPage';
@@ -31,6 +32,7 @@ export const App: React.FC = () => {
                   <Route path="/report" element={<ReportPage />} />
                   <Route path="/threats" element={<ThreatExplorerPage />} />
                   <Route path="/campaigns" element={<CampaignExplorerPage />} />
+                  <Route path="/alerts" element={<AlertsPage />} />
                   <Route path="/dashboard" element={<UserDashboardPage />} />
                   <Route path="/moderator" element={<ModeratorDashboardPage />} />
                   <Route path="/admin" element={<AdminDashboardPage />} />

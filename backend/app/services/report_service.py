@@ -19,6 +19,7 @@ from app.schemas.report import (
 )
 from app.services.campaign_service import correlate_incident_report
 from app.services.ml.embeddings import find_similar_reports, generate_embedding
+from app.services.realtime_bus import publish_event
 from app.utils.extractor import extract_indicators_from_text
 
 
@@ -160,6 +161,13 @@ async def create_report(
 
     await db.commit()
     await db.refresh(report)
+
+    await publish_event("report_submitted", {
+        "report_id": report.id,
+        "scam_type": report.scam_type,
+        "urgency_level": report.urgency_level,
+        "status": report.status,
+    })
 
     # Reload indicators for clean schema serialization
     res = await db.execute(

@@ -8,6 +8,9 @@ void main() {
     testWidgets('App initializes with ScamAlertMobileApp root widget', (WidgetTester tester) async {
       await tester.pumpWidget(const ScamAlertMobileApp());
       expect(find.byType(ScamAlertMobileApp), findsOneWidget);
+      // Allow splash screen timer (1400ms) to complete cleanly
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump();
     });
 
     test('AnalysisResultModel parses JSON correctly', () {

@@ -2,6 +2,7 @@ import axios, { AxiosError, InternalAxiosRequestConfig } from 'axios';
 import {
   AuthResponse,
   User,
+  UserPreferences,
   Report,
   AnalysisResponse,
   Campaign,
@@ -136,16 +137,22 @@ export const authService = {
 };
 
 export const analysisService = {
-  analyzeMessage: async (payload: { message_text: string; sender_info?: string; channel?: string }): Promise<AnalysisResponse> => {
-    const response = await apiClient.post<AnalysisResponse>('/analysis/message', payload);
+  analyzeMessage: async (payload: { message_text?: string; message?: string; sender_info?: string; channel?: string }): Promise<AnalysisResponse> => {
+    const response = await apiClient.post<AnalysisResponse>('/analysis/message', {
+      message: payload.message ?? payload.message_text ?? '',
+    });
     return response.data;
   },
-  analyzeUrl: async (payload: { target_url: string; context_notes?: string }): Promise<AnalysisResponse> => {
-    const response = await apiClient.post<AnalysisResponse>('/analysis/url', payload);
+  analyzeUrl: async (payload: { target_url?: string; url?: string; context_notes?: string }): Promise<AnalysisResponse> => {
+    const response = await apiClient.post<AnalysisResponse>('/analysis/url', {
+      url: payload.url ?? payload.target_url ?? '',
+    });
     return response.data;
   },
-  analyzePhone: async (payload: { phone_number: string; claimed_identity?: string; notes?: string }): Promise<AnalysisResponse> => {
-    const response = await apiClient.post<AnalysisResponse>('/analysis/phone', payload);
+  analyzePhone: async (payload: { phone_number?: string; phone?: string; claimed_identity?: string; notes?: string }): Promise<AnalysisResponse> => {
+    const response = await apiClient.post<AnalysisResponse>('/analysis/phone', {
+      phone: payload.phone ?? payload.phone_number ?? '',
+    });
     return response.data;
   },
   analyzeScreenshot: async (formData: FormData): Promise<AnalysisResponse> => {
@@ -227,20 +234,97 @@ export const campaignService = {
 };
 
 export const alertService = {
-  getAlerts: async (params?: { target_region?: string; active_only?: boolean }): Promise<PaginatedResponse<Alert>> => {
+  getAlerts: async (params?: { region?: string; category?: string; page?: number; size?: number }): Promise<PaginatedResponse<Alert>> => {
     const response = await apiClient.get<PaginatedResponse<Alert>>('/alerts', { params });
     return response.data;
   },
-  createAlert: async (payload: { title: string; alert_level: string; category: string; target_region: string; message: string }): Promise<any> => {
+  createAlert: async (payload: {
+    title: string;
+    alert_level: string;
+    severity?: string;
+    lifecycle_status?: string;
+    category: string;
+    target_region: string;
+    message: string;
+    evidence_summary?: string;
+    recommended_actions?: string[];
+  }): Promise<any> => {
     const response = await apiClient.post('/alerts', payload);
     return response.data;
   },
+  getSurges: async (windowHours?: number): Promise<any> => {
+    const response = await apiClient.get('/alerts/surges', {
+      params: windowHours ? { window_hours: windowHours } : undefined,
+    });
+    return response.data;
+  },
+  proposeSurgeAlerts: async (windowHours?: number): Promise<any> => {
+    const response = await apiClient.post('/alerts/surges/propose', null, {
+      params: windowHours ? { window_hours: windowHours } : undefined,
+    });
+    return response.data;
+  },
+  getManagementAlerts: async (lifecycleStatus?: string): Promise<PaginatedResponse<Alert>> => {
+    const response = await apiClient.get<PaginatedResponse<Alert>>('/alerts/management', {
+      params: lifecycleStatus ? { lifecycle_status: lifecycleStatus } : undefined,
+    });
+    return response.data;
+  },
+  transitionAlertLifecycle: async (
+    alertId: string,
+    payload: { target_status: string; notes?: string; severity?: string; message?: string }
+  ): Promise<any> => {
+    const response = await apiClient.patch(`/alerts/${alertId}/lifecycle`, payload);
+    return response.data;
+  },
+  getDeliveryStats: async (): Promise<{
+    total_alerts: number;
+    published_alerts: number;
+    pending_verification_alerts: number;
+    in_app_notifications_created: number;
+    active_registered_devices: number;
+  }> => {
+    const response = await apiClient.get('/alerts/delivery-stats');
+    return response.data;
+  },
+  getStreamUrl: (): string => `${API_BASE_URL}/alerts/stream`,
   getNotifications: async (): Promise<PaginatedResponse<Notification>> => {
     const response = await apiClient.get<PaginatedResponse<Notification>>('/alerts/notifications');
     return response.data;
   },
   markNotificationRead: async (id: string): Promise<{ message: string }> => {
     const response = await apiClient.patch<{ message: string }>(`/notifications/${id}/read`);
+    return response.data;
+  },
+};
+
+export const userService = {
+  getPreferences: async (): Promise<UserPreferences> => {
+    const response = await apiClient.get<UserPreferences>('/users/preferences');
+    return response.data;
+  },
+  updatePreferences: async (payload: Partial<UserPreferences>): Promise<UserPreferences> => {
+    const response = await apiClient.patch<UserPreferences>('/users/preferences', payload);
+    return response.data;
+  },
+  deleteAccount: async (): Promise<void> => {
+    await apiClient.delete('/auth/account');
+  },
+};
+
+export const telemetryService = {
+  getPublicTelemetry: async (): Promise<{
+    total_reports: number;
+    total_indicators: number;
+    active_campaigns: number;
+    published_alerts: number;
+    reported_financial_loss: number;
+    avg_ml_inference_ms: number;
+    ml_test_accuracy?: number;
+    category_counts: Array<{ name: string; count: number }>;
+    timestamp: string;
+  }> => {
+    const response = await apiClient.get('/telemetry/public');
     return response.data;
   },
 };
@@ -260,6 +344,14 @@ export const adminService = {
   },
   getAnalytics: async (): Promise<AdminAnalytics> => {
     const response = await apiClient.get<AdminAnalytics>('/admin/analytics');
+    return response.data;
+  },
+  getMlEvaluation: async (): Promise<any> => {
+    const response = await apiClient.get('/admin/ml-evaluation');
+    return response.data;
+  },
+  getProvidersHealth: async (): Promise<any> => {
+    const response = await apiClient.get('/admin/providers-health');
     return response.data;
   },
 };

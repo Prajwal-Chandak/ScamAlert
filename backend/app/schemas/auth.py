@@ -81,6 +81,9 @@ class UserPreferencesUpdate(BaseModel):
     notify_sms: Optional[bool] = None
     preferred_region: Optional[str] = None
     subscribed_categories: Optional[List[str]] = None
+    min_severity: Optional[str] = None
+    quiet_hours_start: Optional[str] = None
+    quiet_hours_end: Optional[str] = None
     dark_mode: Optional[bool] = None
 
 
@@ -92,6 +95,9 @@ class UserPreferencesOut(BaseModel):
     notify_sms: bool
     preferred_region: str
     subscribed_categories: List[str]
+    min_severity: str = "advisory"
+    quiet_hours_start: Optional[str] = None
+    quiet_hours_end: Optional[str] = None
     dark_mode: bool
 
     model_config = ConfigDict(from_attributes=True)

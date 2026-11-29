@@ -65,6 +65,15 @@ class PermissionDeniedException(ScamAlertException):
         )
 
 
+class BusinessLogicException(ScamAlertException):
+    def __init__(self, detail: str):
+        super().__init__(
+            detail=detail,
+            status_code=status.HTTP_400_BAD_REQUEST,
+            error_type="business_logic_error",
+        )
+
+
 def register_exception_handlers(app: FastAPI) -> None:
     """Register RFC 7807 problem details exception handlers on the FastAPI application."""
 
